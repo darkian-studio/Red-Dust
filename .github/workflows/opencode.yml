@@ -1,0 +1,151 @@
+name: OpenCode Ticket Runner
+
+on:
+  workflow_dispatch:
+    inputs:
+      ticket:
+        description: Repository-relative Markdown ticket to execute
+        required: true
+        default: tickets/001-baseline-audit.md
+        type: string
+      model:
+        description: OpenCode model identifier (provider/model)
+        required: true
+        default: opencode/muse-ember-1.1-free
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: opencode-ticket-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  execute-ticket:
+    name: Execute repository ticket
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Validate ticket
+        id: ticket
+        shell: bash
+        env:
+          TICKET_PATH: ${{ inputs.ticket }}
+        run: |
+          set -euo pipefail
+          if [[ "$TICKET_PATH" = /* || "$TICKET_PATH" == *".."* || "$TICKET_PATH" != *.md ]]; then
+            echo "::error::Ticket must be a repository-relative Markdown path without parent traversal."
+            exit 1
+          fi
+          if [[ ! -f "$TICKET_PATH" ]]; then
+            echo "::error::Ticket not found: $TICKET_PATH"
+            exit 1
+          fi
+          if [[ ! -s "$TICKET_PATH" ]]; then
+            echo "::error::Ticket is empty: $TICKET_PATH"
+            exit 1
+          fi
+          echo "path=$TICKET_PATH" >> "$GITHUB_OUTPUT"
+          echo "Executing ticket: $TICKET_PATH"
+
+      - name: Install OpenCode CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://opencode.ai/v2/install | bash
+          echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
+          "$HOME/.opencode/bin/opencode" --version
+
+      - name: Disable web research for headless execution
+        shell: bash
+        run: |
+          cat > opencode.jsonc <<'EOF'
+          {
+            "$schema": "https://opencode.ai/config.json",
+            "websearch": false
+          }
+          EOF
+
+      - name: Execute ticket with OpenCode
+        shell: bash
+        env:
+          MODEL: ${{ inputs.model }}
+          TICKET_PATH: ${{ steps.ticket.outputs.path }}
+        run: |
+          set -euo pipefail
+          mkdir -p build-logs
+          {
+            cat <<'PROMPT'
+          You are the autonomous engineering agent executing one explicitly selected repository ticket.
+
+          Read AGENTS.md if present, README.md, the relevant project documentation, and the complete ticket supplied below before acting. Inspect the repository sufficiently to understand existing architecture and conventions. The ticket is the task authority; do not invent extra scope or silently replace its requirements.
+
+          HEADLESS EXECUTION RULES
+          - This is non-interactive CI. Do not use web search, web fetch, browser tools, external research tools, or attempt to enable them.
+          - Do not ask the user questions or wait for interactive approval. Make conservative, reversible decisions and document genuine blockers.
+          - Do not invent facts, test results, dependencies, licences, source provenance or capabilities.
+          - Do not weaken, delete or bypass tests to obtain a passing result.
+          - Do not make unrelated changes, rewrite project history, or change repository remotes.
+          - Do not commit or push. The workflow handles publication after the agent exits successfully.
+          - Preserve existing functionality unless the ticket explicitly authorizes changing it.
+          - If the ticket is an audit, perform an audit: do not implement proposed changes unless explicitly requested.
+          - If a requirement cannot be verified in this environment, state exactly what is missing and how it should be verified. Never report an unrun check as passed.
+
+          EXECUTION
+          1. Read the entire ticket and identify its deliverables and acceptance criteria.
+          2. Inspect the relevant source and documentation before editing.
+          3. Execute the ticket in dependency order.
+          4. Run every applicable verification command required by the ticket and existing project documentation.
+          5. Review the complete diff for correctness, accidental scope expansion, generated files, secrets and unsupported claims.
+          6. Ensure the ticket's requested report/documentation is present in the repository.
+          7. Finish with a concise report listing changes, checks actually run and their results, unresolved blockers, and the exact files changed.
+
+          TICKET CONTENT FOLLOWS.
+          PROMPT
+            printf '\n--- BEGIN TICKET: %s ---\n' "$TICKET_PATH"
+            cat "$TICKET_PATH"
+            printf '\n--- END TICKET ---\n'
+          } > /tmp/opencode-ticket-prompt.txt
+
+          opencode run --standalone --auto --model "$MODEL" "$(cat /tmp/opencode-ticket-prompt.txt)" 2>&1 | tee build-logs/opencode.log
+
+      - name: Check patch formatting
+        if: success()
+        run: git diff --check
+
+      - name: Remove temporary OpenCode configuration
+        if: always()
+        run: rm -f opencode.jsonc
+
+      - name: Upload execution log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opencode-ticket-log
+          path: build-logs/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Commit agent changes
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TICKET_PATH: ${{ steps.ticket.outputs.path }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$(git status --porcelain)" ]]; then
+            echo "No repository changes produced by ticket $TICKET_PATH."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "chore: execute ticket $(basename "$TICKET_PATH" .md)"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push origin "HEAD:$GITHUB_REF_NAME"
