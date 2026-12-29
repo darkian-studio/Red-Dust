@@ -156,6 +156,4 @@ they are sequenced that way.
 ## Licence
 
 Code is MIT, see [`LICENSE`](LICENSE). Third-party assets and their licences
-are listed in [`CREDITS.md`](CREDITS.md). The audit (§1.2–1.3) records what
-the repository does and does not prove about upstream provenance; confirm
-the upstream licence chain before any public redistribution.
+are listed in [`CREDITS.md`](CREDITS.md).
