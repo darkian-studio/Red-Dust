@@ -20,8 +20,9 @@ Start here:
   platform feasibility (PC and Android assessed separately), a
   severity-ranked risk register, and the verdict (**retain with targeted
   changes** — retain the codebase and engine, replace the grid world). Note:
-  the audit ran without a Godot binary available, so headless runtime
-  verification is recorded there as outstanding (Roadmap M0 below).
+  the audit ran without a Godot binary available; the headless runtime
+  verification it left outstanding was completed in M0
+  ([`docs/audits/M0_BASELINE_VERIFICATION.md`](docs/audits/M0_BASELINE_VERIFICATION.md)).
 - [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — proposed target architecture:
   data-driven Harare world (geographic layout from data, Zimbabwean
   look authored on top), left-hand traffic, streaming, quality tiers, input
@@ -121,9 +122,9 @@ real bugs already. Each test saves its screenshot into `screenshots/`.
 
 Note (audit §4): these modes print logs for a human to check — they do not
 yet assert values or return a failing exit code. Turning them into asserting
-tests is Roadmap milestone M1. Also note the audit (run without Godot
-available) could not execute these modes; M0 of the roadmap is to run them
-on the pinned Godot 4.7 and record the results.
+tests is Roadmap milestone M1. M0 ran all five modes on the pinned
+Godot 4.7 and recorded the results in
+`docs/audits/M0_BASELINE_VERIFICATION.md`.
 
 ## Things worth knowing
 
@@ -136,8 +137,9 @@ on the pinned Godot 4.7 and record the results.
 - Apart from the CC0 player mannequin, everything visible is placeholder
   geometry. It exists so the driving feel and camera can be tuned before anyone
   spends time on art.
-- The in-engine project name is still set to "OpenCity" in `project.godot`;
-  the Red Dust rename there is tracked in the roadmap (M0), not done silently.
+- The in-engine project name is set to "Red Dust" in `project.godot`
+  (renamed from "OpenCity" in M0; see
+  `docs/audits/M0_BASELINE_VERIFICATION.md`).
 
 ## Direction
 

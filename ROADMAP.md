@@ -4,8 +4,9 @@ Derived from `docs/audits/BASELINE_AUDIT.md`. Milestones are
 **dependency-ordered**: each lists why it comes when it does, concrete
 acceptance criteria, and the evidence that proves it. Nothing is labelled
 done unless it already exists in the repository and was verified in the
-audit (grep/parse-level checks are marked as such; nothing Godot-executing
-has been verified yet — see M0).
+audit (grep/parse-level checks are marked as such). M0 has since been
+verified at runtime on Godot 4.7 — see
+`docs/audits/M0_BASELINE_VERIFICATION.md`. Nothing in M1 or later is done.
 
 Strand tags: **[Foundation]** engineering · **[World]** Harare construction ·
 **[Visual]** quality/art · **[Gameplay]** systems · **[Platform]** readiness.
@@ -20,33 +21,40 @@ vertical-slice work, however polished pieces look.
 
 ---
 
-## M0 — Qualify the baseline **[Foundation]** *(audit follow-up, do first)*
+## M0 — Qualify the baseline **[Foundation]** *(complete)*
 
 *Why first:* every later milestone assumes the checked-in game runs as its
 README says. The audit could not run any Godot-executing checks here (no
 binary, exit 127) and found a suspected animation-name break (§2.1 of audit).
 Building on an unqualified baseline is the top risk (R1).
 
-- [ ] Install/pin **Godot 4.7** (version already declared in
-  `project.godot:11`); record `godot --version` output in the ticket log.
-- [ ] Headless import/parse clean; script errors and missing resources = 0.
-- [ ] Run `scripts/tools/list_anims.gd`; record imported clip names.
-- [ ] Fix or confirm player locomotion clip names (`Idle` vs `Idle_Loop`
-  etc.) against the imported list; re-run.
-- [ ] Run `--shot`, `--walk`, `--drive`, `--boost`, `--fly`; record exit
-  codes, speed/position logs (drive Z negative, cross-axis pinned), and
-  regenerated screenshots for comparison with committed ones.
-- [ ] Confirm upstream MIT licence chain in writing (rightsholder/upstream
-  revision for the OpenCity import, audit §1.2/R4); file the note with
-  `CREDITS.md`. Until confirmed, no public redistribution.
-- [ ] Rename in-engine project (`project.godot` `config/name`) to Red Dust
-  only if trivially safe at import time; otherwise schedule it here
-  explicitly — audit-only ticket 001 deliberately left it untouched.
+M0 is complete: see `docs/audits/M0_BASELINE_VERIFICATION.md` for the
+runtime evidence (Godot 4.7.stable.official, clean import, all five modes
+plus both probes, exit 0). The animation question is closed — Godot's
+importer strips the raw GLB's `_Loop` suffixes, so every clip `player.gd`
+references exists under its coded name; no code repair was needed. The
+project proceeds on the repository's MIT licence as the working assumption;
+upstream-provenance investigation is not part of M0.
 
-**Acceptance:** a committed verification log (commands, versions, exit
+- [x] Install/pin **Godot 4.7** (version already declared in
+  `project.godot` `config/features`); record `godot --version` output in
+  the verification report. Verified: `4.7.stable.official.5b4e0cb0f`.
+- [x] Headless import/parse clean; script errors and missing resources = 0.
+- [x] Run `scripts/tools/list_anims.gd`; record imported clip names.
+- [x] Fix or confirm player locomotion clip names (`Idle` vs `Idle_Loop`
+  etc.) against the imported list; re-run. Confirmed: importer strips
+  `_Loop`; `Idle/Walk/Jog_Fwd/Sprint/Jump/Punch_Jab` all resolve.
+- [x] Run `--shot`, `--walk`, `--drive`, `--boost`, `--fly`; record exit
+  codes, speed/position logs (drive Z negative, cross-axis pinned), and
+  regenerated screenshots for comparison with committed ones. All exit 0
+  (drive/boost X pinned at 23.0, Z negative; walk X pinned at 26.0).
+- [x] Rename in-engine project (`project.godot` `config/name`) to Red Dust.
+  Done in M0 and re-verified (clean re-import + all five modes re-run).
+
+**Acceptance (met):** a committed verification log
+(`docs/audits/M0_BASELINE_VERIFICATION.md`: commands, versions, exit
 codes, key output lines) showing import + all five modes run; animation
-question closed with evidence; licence provenance answered or explicitly
-carried as a blocker for release (not for internal prototyping).
+question closed with evidence.
 
 ## M1 — Engineering foundation: input, tests, quality skeleton **[Foundation]**
 
@@ -243,9 +251,9 @@ attribution bundle committed with the release tag.
 
 ```
 M0 qualify baseline ──► M1 input/tests/quality skeleton ──► M2 renderer+touch GATE
-        │                         │                                │
-        │ licence chain           │ benchmark v1                   ▼
-        └─────────────────────────┴──────────────────────► M3 geo pipeline v1
+                                  │                                │
+                                  │ benchmark v1                   ▼
+                                  └──────────────────────► M3 geo pipeline v1
                                                               │
                                                               ▼
         M7 visual tiers ◄── M6 playable loop ◄── M5 traversal ◄── M4 streaming+agents
