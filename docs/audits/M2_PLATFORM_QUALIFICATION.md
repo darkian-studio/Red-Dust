@@ -39,19 +39,26 @@ locally*, *hosted CI*, *export produced*, *export booted*,
 
 ## 0. Headline outcome
 
-- **M1 is NOT complete.** Its remaining gate is the hosted one: A1 has not
-  been observed (this ticket cannot publish itself). Everything else in
-  Checkpoint A is proven locally.
-- **M2 is NOT complete.** Exports build and the touch prototype exists,
-  but no renderer/minimum-device decision can be made without physical
-  devices, which this environment does not have. Terrain3D: **DEFER**.
-  Traffic Sim: **DEFER** (licence gate BLOCKED). The next mega-ticket
-  should be the operator-run physical-device completion of M2 — not M3
-  (see §9).
+- **M1 is COMPLETE.** Hosted validation run 52565899234 on the Actions
+  mirror succeeded in both jobs: validation 162644948786 and exports
+  162644948231. All steps passed, including the deliberate negative
+  assertion, GUT, exports, release boot smoke, PCK exclusions and artifact
+  uploads. This closes A1.
+- **M2 is NOT complete.** The owner has separately reported smooth basic
+  operation on a physical 6 GB Android phone. This is qualitative
+  bring-up evidence only; no renderer comparison, sustained thermal run,
+  minimum-device decision or complete touch acceptance record is present
+  in this audit. Keep B3/C/F open. Terrain3D: **DEFER**. The old Traffic
+  Sim source's licence gate remains blocked.
+- **M3 may proceed now.** Outstanding M2 renderer/device gates do not
+  block offline geographic-data acquisition, schema design or deterministic
+  world generation. M3 must avoid hard-coding renderer/minimum-device
+  assumptions and target the Red Dust-owned terrain-height interface and
+  custom streamed-heightfield fallback.
 
 ## 1. Checkpoint A — M1 closure
 
-### A1. Hosted validation workflow — NOT RUN (gate open)
+### A1. Hosted validation workflow — PASS (post-publication verification)
 
 `.github/workflows/validate.yml` was inspected in full. It triggers on
 `push`, `pull_request` and `workflow_dispatch`, and (after this ticket's
@@ -61,17 +68,20 @@ animation/material probes, GUT unit tests, `--quality-check`,
 negative test (fails the job if it exits 0), a smoke benchmark, and
 log/benchmark artifact uploads — plus the new `exports` job (§B1).
 
-Every one of those steps was executed **locally** in this environment
-with the same pinned engine and commands (results in §A2/A3/B and the
-appendix). That is local evidence only. **No hosted run has been
-observed**, because this ticket's changes are published by the OpenCode
-workflow after the agent exits.
+Historical note: the original Ticket 005 environment could only execute
+these steps locally and could not observe the hosted run. After publication
+and mirroring, hosted run 52565899234 completed successfully. Both jobs
+passed: validation job 162644948786 and exports job 162644948231. The
+validation job passed pinned Godot provisioning, clean import, probes,
+GUT, quality/contracts, gameplay assertions, the deliberate negative
+test, benchmark smoke and artifact upload. The exports job passed
+Linux/Windows release exports, Android arm64 debug APK export, Linux
+release boot smoke, PCK exclusions and export artifact upload.
 
-- **Exact trigger for the gate:** after publication, push to the default
-  branch (or open a PR, or run *Actions → "Godot project validation" →
-  Run workflow* via `workflow_dispatch`). The gate closes only when that
-  hosted run is green, including the `exports` job.
-- **Result: BLOCKED (not run hosted).** M1 remains partial until then.
+- **Result: PASS (hosted).** A1 is closed and M1 is complete. The run was
+  executed on darkian-kestrel/Red-Dust; the canonical repository remains
+  darkian-studio/Red-Dust. This is hosted CI evidence for the published
+  mirror workflow contents.
 
 ### A2. Release export smoke — desktop PASS (local), Android BLOCKED (emulator presentation)
 
@@ -494,13 +504,17 @@ the Ticket 005 re-run at `f99a9018…`: same sites, same wording):
 | E Traffic Sim licence/build/handedness | Written licence, else stop; source-level handedness | No root licence at pin (reverified); G-LIC BLOCKED, E2 not run; handedness sites listed (§E) | Source inspection at `f99a9018…` | **BLOCKED** (verdict DEFER) | Author licence enquiry (owner action); fallback owned core |
 | F platform decision | Renderer/device/tier decisions from evidence | Decision record §6: exportability + SSAO map proven; renderer/min-device/tiers explicitly deferred | — | **BLOCKED** | Decided by the B3/C device evidence, then recorded here |
 
-**M1 completion rule:** A1 must pass (A2-desktop and A3 pass locally).
-Until the hosted run is observed green, **M1 remains partial**.
-**M2 completion rule:** B3/C physical-device evidence is missing, so
-**M2 is not complete** and no renderer/minimum-device decision is claimed.
-**No premature M3:** the terrain *fallback* path is defensible (§D), but
-the renderer/device decision is open, so M3 must not lock runtime terrain
-or renderer assumptions yet.
+**M1 completion rule:** A1 hosted CI must pass; A2 desktop and A3 must
+also pass. All three conditions are now met. **M1 is COMPLETE.**
+**M2 completion rule:** B3/C physical-device evidence remains incomplete,
+so **M2 is not complete** and no renderer/minimum-device decision is
+claimed. The owner's qualitative report of smooth operation on a physical
+6 GB phone is useful basic bring-up evidence but does not replace the
+renderer matrix, sustained thermal run or recorded touch acceptance flow.
+**M3 sequencing:** M3 may proceed independently. It must target the
+Red Dust-owned terrain-height and tile contracts, preserve the custom
+streamed-heightfield fallback, and avoid selecting renderer/device budgets
+or Terrain3D-specific formats.
 
 ## 8. Verification actually run (local, Godot 4.7.stable.official.5b4e0cb0f)
 
@@ -543,9 +557,9 @@ isolated fixture runs (`godot --headless --path <fixture>`, plus
 `--rendering-method mobile|gl_compatibility` under Xvfb, plus `--probe`
 collision grids), emulator install/launch/logcat/gfxinfo/screencap
 attempts (§A2), and the three `--benchmark` renderer rows (§B3).
-Hosted CI was **not** observed in either run (no GitHub auth in the
-agent environment; the workflow publishes after the agent exits) —
-A1 remains BLOCKED on that observation.
+At the time of the original local re-run, hosted CI had not yet been
+observed. Post-publication hosted verification subsequently passed in
+run 52565899234 (both jobs successful); see §0 and §1/A1.
 
 ## 9. Next recommended mega-ticket
 
