@@ -98,8 +98,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          timeout 180 xvfb-run -a -s "-screen 0 1280x720x24" godot --path . -- --quality-check 2>&1 | tee "$RUNNER_TEMP/logs/quality-check.log"
-          timeout 180 xvfb-run -a -s "-screen 0 1280x720x24" godot --path . -- --contract-check 2>&1 | tee "$RUNNER_TEMP/logs/contract-check.log"
+          timeout 180 godot --headless --path . -- --quality-check 2>&1 | tee "$RUNNER_TEMP/logs/quality-check.log"
+          timeout 180 godot --headless --path . -- --contract-check 2>&1 | tee "$RUNNER_TEMP/logs/contract-check.log"
 
       - name: Assertion test --walk
         shell: bash
@@ -211,7 +211,7 @@ jobs:
           chmod +x Godot_v4.7-stable_linux.x86_64
           ln -sf "$RUNNER_TEMP/godot/Godot_v4.7-stable_linux.x86_64" "$RUNNER_TEMP/godot/bin/godot"
           echo "$RUNNER_TEMP/godot/bin" >> "$GITHUB_PATH"
-          actual="$(godot --version)"
+          actual="$("$RUNNER_TEMP/godot/bin/godot" --version)"
           echo "godot --version: $actual"
           test "$actual" = "$GODOT_VERSION"
           curl -fsSL -o Godot_v4.7-stable_export_templates.tpz \
