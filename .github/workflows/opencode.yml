@@ -79,7 +79,8 @@ jobs:
           TICKET_PATH: ${{ steps.ticket.outputs.path }}
         run: |
           set -euo pipefail
-          mkdir -p build-logs
+          LOG_DIR="$RUNNER_TEMP/red-dust-opencode-logs"
+          mkdir -p "$LOG_DIR"
           {
             cat <<'PROMPT'
           You are the autonomous engineering agent executing one explicitly selected repository ticket.
@@ -113,7 +114,7 @@ jobs:
             printf '\n--- END TICKET ---\n'
           } > /tmp/opencode-ticket-prompt.txt
 
-          opencode run --standalone --auto --model "$MODEL" "$(cat /tmp/opencode-ticket-prompt.txt)" 2>&1 | tee build-logs/opencode.log
+          opencode run --standalone --auto --model "$MODEL" "$(cat /tmp/opencode-ticket-prompt.txt)" 2>&1 | tee "$LOG_DIR/opencode.log"
 
       - name: Check patch formatting
         if: success()
@@ -128,7 +129,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: opencode-ticket-log
-          path: build-logs/
+          path: ${{ runner.temp }}/red-dust-opencode-logs/
           if-no-files-found: ignore
           retention-days: 14
 
