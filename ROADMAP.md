@@ -26,12 +26,12 @@ open-source systems behind Red Dust-owned contracts (lane graph, tile
 packages, simulation tick, terrain height access) instead of building
 everything from scratch — but nothing is a dependency until it passes its
 gate. Current recommendations: GDAL/PROJ as pinned **offline** pipeline tools
-(M3) and GUT as dev-only tests (M1 line) are adoption candidates; Terrain3D,
-Godot Road Generator (geometry stage only, never road truth) and a Traffic
-Sim core extraction are **deferred behind named spikes** (licence, Godot 4.7 +
-Android/arm64 builds, left-hand-traffic parameterisation, M2 device
-measurements); Godotiles (runtime) and the HTerrain plugin are rejected for
-the shipped game. Evidence, verdicts and pinned SHAs:
+(M3) and GUT as dev-only tests (M1 line) are adoption candidates; Terrain3D
+and Godot Road Generator (geometry stage only, never road truth) remain
+deferred behind their named qualification gates. The former Traffic Sim
+source remains deferred by its licence/handedness findings; the independent
+Red Dust Traffic Engine is now being developed in darkian-studio/rd-traffic.
+Godotiles (runtime) and the HTerrain plugin are rejected for the shipped game. Evidence, verdicts and pinned SHAs:
 [`docs/audits/OSS_LANDSCAPE.md`](docs/audits/OSS_LANDSCAPE.md); contracts and
 pinning/fork policy: [`docs/OSS_ADOPTION_ARCHITECTURE.md`](docs/OSS_ADOPTION_ARCHITECTURE.md);
 sequencing, gates and ranked mega-tickets: [`docs/OSS_INTEGRATION_ROADMAP.md`](docs/OSS_INTEGRATION_ROADMAP.md).
@@ -211,7 +211,7 @@ streamed-heightfield fallback and avoid renderer/minimum-device assumptions.
   estimates); terrain heightfield tiles with road/building pad flattening.
 - [ ] Deterministic build: same snapshot + same pipeline version → byte-
   stable tile outputs (or documented diff); one neighbourhood-scale slice
-  (size set by M2/M4 budgets) as the v1 target.
+  with a compact extent suitable for deterministic CI and later M4 streaming as the v1 target; runtime load radius and performance budgets remain M2/M4 decisions.
 - [ ] Validator tool (headless): graph connectivity, lane handedness,
   footprint/elevation conformance checks.
 
