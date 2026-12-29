@@ -1,0 +1,24 @@
+{
+	"evidence_class": "local software-renderer smoke only -- NOT device performance evidence",
+	"date": "2026-12-29",
+	"host": {
+		"os": "Linux runnervmee2he 7.0.0-1024-azure (Ubuntu, x86_64, Azure VM in CI)",
+		"cpus": 4,
+		"ram_bytes_total_observed": 16759435264,
+		"gpu": "none: Mesa llvmpipe (LLVM 22.1.2, 256 bits) software Vulkan / OpenGL via Xvfb"
+	},
+	"godot": "4.7.stable.official.5b4e0cb0f",
+	"project_renderer_configured": "forward_plus",
+	"method": "Existing Ticket-003 --benchmark route (spawn car, hold move_forward, 120 physics-frame warm-up excluded, 180 physics frames nominal). Renderer varied with --rendering-method (forward_plus|mobile|gl_compatibility) CLI override. NOTE: the benchmark JSON 'rendering_method'/'quality_settings.renderer' fields read ProjectSettings and therefore still say forward_plus in the mobile/compatibility files; the actual renderer for each file is the CLI override named in the filename and confirmed by the engine header in the run logs (Forward+ / Forward Mobile / Compatibility).",
+	"limitations": [
+		"llvmpipe software rendering: frame times measure CPU software rasterisation, not any GPU",
+		"only 22 process-frame samples per run (software renderer runs at ~7.5 FPS in the sampling window)",
+		"no sustained/thermal data, no real Android device, no integrated-GPU PC"
+	],
+	"files": [
+		"llvmpipe-forward-plus-medium.json",
+		"llvmpipe-mobile-medium.json",
+		"llvmpipe-compatibility-medium.json",
+		"summary.csv"
+	]
+}

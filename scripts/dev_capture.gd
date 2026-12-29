@@ -336,9 +336,14 @@ func _run_quality_check() -> void:
 			_failures.append("quality-check %s: shadow_max_distance %s != %s" % [preset_name, a.shadow_max_distance, e.shadow_max_distance])
 		if int(a.shadow_atlas_size_requested) != int(e.shadow_atlas_size):
 			_failures.append("quality-check %s: shadow atlas requested %s != %s" % [preset_name, a.shadow_atlas_size_requested, e.shadow_atlas_size])
-		if bool(a.post_effects_supported):
-			if bool(a.ssao_enabled) != bool(e.ssao_enabled) or bool(a.glow_enabled) != bool(e.glow_enabled):
-				_failures.append("quality-check %s: ssao/glow %s/%s != %s/%s on a supporting renderer" % [preset_name, a.ssao_enabled, a.glow_enabled, e.ssao_enabled, e.glow_enabled])
+		# Renderer-aware degradation (M2/B4, corrected map): each effect
+		# must read back as requested only where the configured renderer
+		# supports it (SSAO: Forward+/Compatibility; glow: all three), and
+		# off where it does not -- never silently claimed active.
+		var want_ssao := bool(e.ssao_enabled) and bool(a.ssao_supported)
+		var want_glow := bool(e.glow_enabled) and bool(a.glow_supported)
+		if bool(a.ssao_enabled) != want_ssao or bool(a.glow_enabled) != want_glow:
+			_failures.append("quality-check %s: ssao/glow %s/%s != expected %s/%s (supported %s/%s on '%s')" % [preset_name, a.ssao_enabled, a.glow_enabled, want_ssao, want_glow, a.ssao_supported, a.glow_supported, a.renderer])
 	# Restore the default so a reused process never leaks a test preset.
 	node.apply_preset("medium")
 	if node.get_preset_name() != "medium":

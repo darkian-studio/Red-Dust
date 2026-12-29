@@ -119,6 +119,10 @@ release_cursor={
 ]
 }
 
+; GUT (addons/gut) is deliberately NOT enabled as an editor plugin: the
+; headless cmdln runner works without it, and leaving it disabled keeps its
+; plugin.cfg out of release exports (verified in M2). Enable manually in a
+; desktop editor session if the GUT panel is wanted; do not ship it enabled.
 [display]
 
 window/size/viewport_width=1280
@@ -131,3 +135,4 @@ window/size/viewport_height=720
 [rendering]
 
 anti_aliasing/quality/msaa_3d=2
+textures/vram_compression/import_etc2_astc=true

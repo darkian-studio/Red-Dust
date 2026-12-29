@@ -78,9 +78,8 @@ func get_preset_name() -> String:
 
 ## Apply a preset centrally. Returns false (and changes nothing) for an
 ## unknown name. SSAO/glow are only honoured where the renderer supports
-## them (Forward+/Mobile); on other renderers the request is logged and the
-## features are left off rather than silently claimed active -- read the
-## honest read-back from get_active_settings().
+## them (per-feature, see get_renderer_feature_support); elsewhere the
+## request is logged, forced off, and read back honestly.
 func apply_preset(preset_name: String) -> bool:
 	if not PRESETS.has(preset_name):
 		push_warning("QualityPresets: unknown preset '%s'" % preset_name)
@@ -104,14 +103,16 @@ func apply_preset(preset_name: String) -> bool:
 
 	var env := _find_environment()
 	if env != null:
-		var effects_requested := bool(p.ssao_enabled) or bool(p.glow_enabled)
-		if effects_requested and not _renderer_supports_post_effects():
-			push_warning("QualityPresets: preset '%s' requests SSAO/glow but renderer '%s' does not support them; leaving them off" % [preset_name, _rendering_method()])
-			env.ssao_enabled = false
-			env.glow_enabled = false
-		else:
-			env.ssao_enabled = bool(p.ssao_enabled)
-			env.glow_enabled = bool(p.glow_enabled)
+		# Per-feature degradation (measured on Godot 4.7, see M2 audit B4):
+		# the Mobile renderer warns "SSAO is only available when using the
+		# Forward+ or Compatibility renderers" and ignores SSAO; glow drew
+		# no such warning on any of the three renderers.
+		env.ssao_enabled = bool(p.ssao_enabled) and _renderer_supports_ssao()
+		env.glow_enabled = bool(p.glow_enabled) and _renderer_supports_glow()
+		if bool(p.ssao_enabled) and not _renderer_supports_ssao():
+			push_warning("QualityPresets: preset '%s' requests SSAO but renderer '%s' does not support it; leaving it off" % [preset_name, _rendering_method()])
+		if bool(p.glow_enabled) and not _renderer_supports_glow():
+			push_warning("QualityPresets: preset '%s' requests glow but renderer '%s' does not support it; leaving it off" % [preset_name, _rendering_method()])
 
 	print("quality preset '%s' applied: scale=%.2f msaa=%d shadow_atlas=%d shadow_dist=%.0fm ssao=%s glow=%s (renderer=%s)" % [
 		preset_name, float(p.resolution_scale), int(p.msaa_3d), _shadow_atlas_size_requested,
@@ -135,7 +136,31 @@ func get_active_settings() -> Dictionary:
 		"ssao_enabled": env.ssao_enabled if env != null else false,
 		"glow_enabled": env.glow_enabled if env != null else false,
 		"renderer": _rendering_method(),
-		"post_effects_supported": _renderer_supports_post_effects(),
+		"post_effects_supported": _renderer_supports_ssao() or _renderer_supports_glow(),
+		"ssao_supported": _renderer_supports_ssao(),
+		"glow_supported": _renderer_supports_glow(),
+		"feature_support": get_renderer_feature_support(),
+	}
+
+
+## Which preset knobs the active renderer can honour (renderer-aware quality
+## policy, M2; corrected from the M1 mapping with Godot 4.7 engine-warning
+## evidence in the M2 audit). SSAO: Forward+ and Compatibility (the Mobile
+## renderer warns it is unavailable there); glow: all three configured
+## methods. Resolution scale, MSAA and the shadow controls are applied on
+## every renderer and verified by read-back. NOTE: this keys off the
+## configured ProjectSettings renderer, which is the shipped renderer in
+## exports; a --rendering-method CLI override does not change the setting
+## (measured in M2), so dev smoke runs under another renderer may still
+## attempt a feature the engine then ignores with a warning.
+func get_renderer_feature_support() -> Dictionary:
+	return {
+		"renderer": _rendering_method(),
+		"ssao": _renderer_supports_ssao(),
+		"glow": _renderer_supports_glow(),
+		"resolution_scale": true,
+		"msaa_3d": true,
+		"shadow_distance": true,
 	}
 
 
@@ -143,13 +168,28 @@ func _rendering_method() -> String:
 	return String(ProjectSettings.get_setting("rendering/renderer/rendering_method", "unknown"))
 
 
-func _renderer_supports_post_effects() -> bool:
-	# SSAO/glow exist in Forward+ and Mobile; not in Compatibility.
-	return _rendering_method() in ["forward_plus", "mobile"]
+func _renderer_supports_ssao() -> bool:
+	# Godot 4.7 Mobile renderer: SSAO unavailable (engine warning, M2 probe).
+	return _rendering_method() in ["forward_plus", "gl_compatibility"]
+
+
+func _renderer_supports_glow() -> bool:
+	return _rendering_method() in ["forward_plus", "mobile", "gl_compatibility"]
+
+
+func _scene_search_root() -> Node:
+	# Prefer the current scene; fall back to this node's topmost ancestor
+	# (unit-test runners and embedded scenes may have no current_scene).
+	if get_tree() != null and get_tree().current_scene != null:
+		return get_tree().current_scene
+	var node: Node = self
+	while node.get_parent() != null and not (node.get_parent() is Window):
+		node = node.get_parent()
+	return node
 
 
 func _find_sun() -> DirectionalLight3D:
-	var scene := get_tree().current_scene
+	var scene := _scene_search_root()
 	if scene == null:
 		return null
 	for node in scene.find_children("*", "DirectionalLight3D", true, false):
@@ -158,7 +198,7 @@ func _find_sun() -> DirectionalLight3D:
 
 
 func _find_environment() -> Environment:
-	var scene := get_tree().current_scene
+	var scene := _scene_search_root()
 	if scene == null:
 		return null
 	for node in scene.find_children("*", "WorldEnvironment", true, false):

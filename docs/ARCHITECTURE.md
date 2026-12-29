@@ -16,6 +16,15 @@ Ticket 004 added an evidence layer ([`audits/OSS_LANDSCAPE.md`](audits/OSS_LANDS
 **confirmed decisions** (from the audit/roadmap) from **audit recommendations**
 (candidate verdicts). No candidate below is an architectural dependency until
 its named spike passes; unresolved choices stay deferred in §5.
+**Ticket 005 (M2)** added platform evidence
+([`audits/M2_PLATFORM_QUALIFICATION.md`](audits/M2_PLATFORM_QUALIFICATION.md)):
+export presets/builds are now real and verified locally, GUT is integrated
+dev-only, a touch prototype exists, and the SSAO/renderer feature map was
+corrected from engine evidence — but the renderer/minimum-device decision
+and all physical-device gates remain **open/deferred**, and M1's hosted-CI
+gate is still unobserved. Sections below mark M2 additions as such; nothing
+in M2 promoted a candidate to a dependency (Terrain3D and Traffic Sim both
+remain deferred, for different evidenced reasons).
 
 ## 1. Principles
 
@@ -184,8 +193,14 @@ its named spike passes; unresolved choices stay deferred in §5.
   `punch`, `respawn`, `screenshot`, `release_cursor`, all in
   `project.godot` `[input]` with the pre-M1 physical bindings unchanged.
   dev_capture synthetic input sends the same actions, so tests exercise
-  the player path. Touch overlay (virtual sticks/buttons + look-drag)
-  and gamepad remain M2/M8 work.
+  the player path. **M2 touch prototype implemented**
+  (`scripts/touch_controls.gd`): left virtual stick, right-side look-drag
+  (`FollowCamera.apply_look_delta`), context buttons (jump/brake/climb,
+  run/boost/descend, enter/exit, punch, pause) — all through the same
+  InputMap actions, safe-area-aware layout, inputs released on focus
+  loss/pause. Verified at adapter/unit level (GUT) and by emulator
+  launch-smoke only; the on-device acceptance flow remains open (M2 audit
+  §C3). Gamepad remains future work.
 - **UI:** anchored/scalable HUD (Godot containers/anchors, safe-area
   margins), settings screens (quality, input), attribution/credits screen
   carrying MIT + CC0 + geo-data attributions into shipped builds.
@@ -210,7 +225,15 @@ its named spike passes; unresolved choices stay deferred in §5.
   (Forward+ / Mobile / Compatibility) measured on real target devices;
   the codebase must not hard-depend on Forward+-only features (SSAO/glow)
   without a graceful low-tier fallback. Godot stays the engine either way
-  (§3.4 of audit).
+  (§3.4 of audit). **M2 update:** measured on Godot 4.7 that the Mobile
+  renderer has **no SSAO** (engine warning), while Forward+ and
+  Compatibility do, and glow drew no warning on any renderer; the preset
+  applier now degrades per-feature against that map and `--quality-check`
+  asserts it. The Android export template defaults to the Mobile renderer
+  on device. Export presets (Linux/Windows release, Android arm64
+  debug-signed APK) exist and build reproducibly — the platform is
+  *exportable* — but no renderer or minimum-device decision is made until
+  physical-device measurement exists (M2 audit §F).
 - Benchmark harness (§4.8) gates every tier claim: no preset ships
   without a measured device row.
 
@@ -221,9 +244,13 @@ its named spike passes; unresolved choices stay deferred in §5.
   benchmark route mode; gate the autoload out of release exports
   (debug flag) while keeping F12-style capture in debug builds.
   **Implemented in M1** (walk/drive/boost/fly asserts + negative test,
-  `--benchmark` JSON, `template_release` feature-tag gating; the real
-  release-export smoke and the first GitHub CI run remain open — see
-  `audits/M1_ENGINEERING_FOUNDATION.md`).
+  `--benchmark` JSON, `template_release` feature-tag gating). **M2
+  update:** a real release export was produced and boot-smoked locally
+  with DevCapture inert (see `audits/M2_PLATFORM_QUALIFICATION.md` §A2);
+  GUT v9.7.1 (pinned `aeb5d4f3…`, MIT) is vendored as a dev-only additive
+  unit-test layer (`tests/`, excluded from release exports, verified in
+  produced PCKs); the first hosted GitHub CI run remains the outstanding
+  M1 gate.
 - Headless CI job (new): pinned Godot 4.7 import/parse + script checks +
   tool probes (`list_anims`, `list_mats`) on every change — the repo today
   has no game CI, only the ticket-runner workflow.

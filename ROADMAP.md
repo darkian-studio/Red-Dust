@@ -8,7 +8,12 @@ audit (grep/parse-level checks are marked as such). M0 has since been
 verified at runtime on Godot 4.7 — see
 `docs/audits/M0_BASELINE_VERIFICATION.md`. M1 is partially implemented
 (see its status note and `docs/audits/M1_ENGINEERING_FOUNDATION.md`);
-nothing in M2 or later is done.
+Ticket 005 added the M2 platform-qualification evidence and spikes
+(export presets/builds produced, GUT adopted dev-only, touch prototype,
+Terrain3D/Traffic Sim verdicts — see
+`docs/audits/M2_PLATFORM_QUALIFICATION.md`). M2 is **not** complete: its
+physical-device renderer/touch gates remain open, and no Harare world or
+production native-candidate integration has been done.
 
 Strand tags: **[Foundation]** engineering · **[World]** Harare construction ·
 **[Visual]** quality/art · **[Gameplay]** systems · **[Platform]** readiness.
@@ -83,12 +88,19 @@ question closed with evidence.
 for touch (M2), the benchmark (M1/M7) and every gameplay test after. Quality
 *knobs* come before quality *art* so art (M7) is tuned against measurements.
 
-**Status: partial (2026-12-29).** Five of seven items are implemented and
-verified in-environment with behaviour-identical physics values; see
+**Status: partial (updated 2026-12-29, Ticket 005).** Five of seven items
+were implemented in M1 and verified in-environment with
+behaviour-identical physics values; see
 [`docs/audits/M1_ENGINEERING_FOUNDATION.md`](docs/audits/M1_ENGINEERING_FOUNDATION.md).
-Remaining to close M1: observe the first green GitHub Actions run of the
-new validation workflow, and smoke-test a real release export (templates
-were not available in the M1 environment) for the DevCapture gate.
+Ticket 005 (M2 audit, Checkpoint A) has since produced a real release
+export and boot-smoked it locally (DevCapture inert in release), and
+adopted GUT as the additive dev-only unit layer (pinned
+`aeb5d4f3…`, 10 tests green locally, verified absent from release PCKs).
+**M1 therefore still lacks only the hosted gate:** the first green
+GitHub Actions run of `validate.yml` must be observed after this change
+is published — local execution does not substitute. Until that run is
+green, M1 is **not** marked complete (see
+[`docs/audits/M2_PLATFORM_QUALIFICATION.md`](docs/audits/M2_PLATFORM_QUALIFICATION.md) §A1).
 
 - [x] Introduce InputMap actions; migrate every `KEY_*` poll in
   `player.gd`, `car.gd`, `heli.gd`, `game.gd`, `follow_camera.gd`; keep
@@ -98,12 +110,13 @@ were not available in the M1 environment) for the DevCapture gate.
   assertions (speed/position/upright predicates per mode) and non-zero
   exit codes on failure; keep the log format humans already read.
   (Negative test `--walk --test-invert-direction` exits 1, verified.)
-- [ ] Gate the capture autoload out of release exports (debug flag/path);
-  keep F12 in debug builds. (Implemented: `template_release` feature-tag
-  override on the autoload entry, verified via the engine's own
-  feature-resolution function, plus an in-script `template_release`
-  self-disable. **Unverified:** a real release export — no templates in
-  the M1 environment, so no export was produced.)
+- [x] Gate the capture autoload out of release exports (debug flag/path);
+  keep F12 in debug builds. (Implemented in M1; **verified end-to-end in
+  Ticket 005:** a real Linux release export was produced with the pinned
+  4.7 templates, booted under Xvfb/llvmpipe, and logged
+  `DevCapture: disabled in release (template_release) build` with the main
+  scene loaded and `--walk` running no test. Debug/editor behaviour
+  unchanged.)
 - [ ] Add a headless CI job: pinned Godot import/parse + `list_anims`/
   `list_mats` probes. (Added as `.github/workflows/validate.yml` and run
   step-for-step locally; **the first GitHub-hosted run is still to be
@@ -125,9 +138,10 @@ were not available in the M1 environment) for the DevCapture gate.
 **Acceptance:** `walk/drive/boost/fly` pass headlessly with asserts +
 exit 0 on the dev machine/CI; deliberately breaking a predicate (e.g.
 wrong expected Z direction) yields exit ≠ 0; all controls behave as before
-per README table; benchmark v1 table committed. (Met locally; the
-GitHub-CI-green and real-release-export parts of the acceptance remain
-open as noted above, so M1 is not yet marked complete.)
+per README table; benchmark v1 table committed. (Met locally, and the
+real-release-export part is now met locally per Ticket 005; the
+GitHub-CI-green part remains open until the first hosted run of the
+updated workflow is observed green, so M1 is not yet marked complete.)
 
 ## M2 — Platform & renderer spike: PC + Android decision **[Platform]**
 
@@ -135,27 +149,47 @@ open as noted above, so M1 is not yet marked complete.)
 content budgets. Audit §3.3: today Forward+-only + keyboard-only + no
 export presets means Android is unaddressed, not merely untested.
 
-- [ ] Create export presets: PC (Windows/Linux as targeted) and Android
+- [x] Create export presets: PC (Windows/Linux as targeted) and Android
   (debug APK/AAB), pinned Godot templates; `project.godot` renderer left
-  switchable.
+  switchable. (Ticket 005: Linux/Windows release + Android arm64
+  debug-signed APK presets in `export_presets.cfg`; reproducible builds via
+  `tools/export_builds.sh` and CI; all three produced locally. No AAB —
+  no properly configured release/signing path, and none is claimed.)
 - [ ] On one real low-end Android device + one integrated-GPU PC, measure
   the same benchmark scene under Forward+, Mobile, and Compatibility
   candidate configurations: frame-time avg/p95, draw calls, memory,
   10–15 min sustained/thermal behaviour, feature losses (SSAO, glow,
   shadow quality) per renderer. No device? Procure/designate before this
-  milestone — emulator numbers do not close it.
+  milestone — emulator numbers do not close it. (**Ticket 005 status:
+  NOT RUN on physical devices.** Only llvmpipe software-renderer smoke
+  rows exist (`docs/benchmarks/M2_PLATFORM_MATRIX.md`); the APK was
+  installed/launched on an x86_64 emulator as build smoke only, with
+  SwiftShader presentation failures recorded. This item stays open.)
 - [ ] Decision record: renderer per platform (or one shared), minimum
-  device classes, per-tier defaults handed to M1's skeleton.
-- [ ] Touch prototype: look-drag camera + on-screen move/interact controls
+  device classes, per-tier defaults handed to M1's skeleton. (**Ticket 005
+  records the decision as explicitly deferred**: no renderer/minimum-device
+  decision is evidence-backed yet; see M2 audit §F for what is proven
+  — exportability, SSAO-on-Mobile absence — vs blocked.)
+- [x] Touch prototype: look-drag camera + on-screen move/interact controls
   through InputMap; safe-area HUD scaling on a phone-class resolution.
-- [ ] Shared-codebase check: identical gameplay scenes run on both exports
-  with only platform config differing.
+  (Ticket 005: implemented as `scripts/touch_controls.gd`, verified at
+  adapter/unit level; **on-device acceptance flow still open** — see the
+  operator checklist in the M2 audit §C3.)
+- [x] Shared-codebase check: identical gameplay scenes run on both exports
+  with only platform config differing. (Ticket 005: same `world.tscn` /
+  scripts in Linux, Windows and Android exports; platform differences are
+  export presets, the ETC2/ASTC import flag, the Android template's
+  default Mobile renderer, and the touch adapter. Walk/drive scenarios
+  re-verified after the config changes.)
 
 **Acceptance:** device-measured comparison table committed; written
 renderer/minimum-device decision; touch prototype completes
 walk→enter→drive on the Android device. **Gate:** if no renderer holds a
 coherent low preset on the minimum device, stop and re-scope device floor
-or art budgets here — do not paper over it in M7.
+or art budgets here — do not paper over it in M7. (Not met: no physical
+devices were available in the Ticket 005 environment, so M2 is **not**
+complete and its renderer/device decision remains open by design — see
+`docs/audits/M2_PLATFORM_QUALIFICATION.md`.)
 
 ## M3 — World-data pipeline v1: one real Harare slice **[World]**
 

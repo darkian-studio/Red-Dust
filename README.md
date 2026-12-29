@@ -11,7 +11,9 @@ procedurally generated grid city in which you can walk, drive cars and a
 truck, fly a helicopter and hit stunt ramps, with ambient traffic and
 pedestrians. It is the candidate baseline for Red Dust, kept runnable while
 its fitness for that job is assessed — not a Zimbabwe open world, and not yet
-a PC/Android release (no export presets exist yet).
+a PC/Android release (export presets and the M2 qualification evidence now
+exist — see [`docs/audits/M2_PLATFORM_QUALIFICATION.md`](docs/audits/M2_PLATFORM_QUALIFICATION.md);
+physical-device performance qualification is still outstanding).
 
 Start here:
 
@@ -53,8 +55,8 @@ On macOS the binary lives inside the app bundle:
 The first launch imports the assets into `.godot/` (ignored by git), which
 takes a few seconds.
 
-**Controls** (keyboard/mouse only in this baseline — no gamepad or touch
-input yet; see the audit, §2.3):
+**Controls** (keyboard/mouse, plus an M2 touch prototype — see below; no
+gamepad input yet):
 
 | Key | On foot | In car / truck | In helicopter |
 |---|---|---|---|
@@ -67,6 +69,15 @@ input yet; see the audit, §2.3):
 | `R` | — | Respawn | — |
 | `ESC` | Release the mouse cursor | | |
 | `F12` | Screenshot to `screenshots/` | | |
+| Touch (Android/emulator, prototype) | Left stick move/steer/throttle, drag right side to look, `JUMP/BRAKE/UP` + `RUN/BOOST/DOWN` context buttons, `ENTER` enter/exit, `PUNCH`, `II` pause | Same stick steers + throttle/reverse | `UP`/`DOWN` climb/descend |
+
+Touch is an InputMap adapter (`scripts/touch_controls.gd`): it presses the
+same actions as the keyboard, shows only on touchscreens (or with
+`--touch-controls` for desktop testing), respects display safe areas, and
+releases all inputs on focus loss/pause. It was verified at adapter/unit
+level and by launching the APK on an emulator; the on-device acceptance
+flow in the M2 audit §C3 is still outstanding, so treat touch feel/layout
+on real hardware as unproven.
 
 The helicopter sits on the glowing helipad at the far north end of the spawn
 road. Stunt ramps: two on the east-edge strip (traffic-free drag strip), one on
@@ -140,6 +151,9 @@ godot --path . -- --walk --test-invert-direction
 godot --path . -- --quality-check
 godot --path . -- --contract-check
 
+# GUT unit tests (dev-only addon, pinned; scenario harness above unchanged)
+godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit
+
 # Benchmark v1 on the fixed spawn-road route -> JSON metrics
 godot --path . -- --benchmark --benchmark-out=res://docs/benchmarks/benchmark_v1.json
 ```
@@ -148,10 +162,30 @@ Select a quality preset for any run with `--quality=low|medium|high`
 (default `medium`, today's look). The committed benchmark baseline and
 its limits are in [`docs/benchmarks/BASELINE_V1.md`](docs/benchmarks/BASELINE_V1.md);
 CI (`.github/workflows/validate.yml`) runs the import, probes and all
-assertion modes on every push/PR. M1 design, evidence and remaining
-limitations (first GitHub run and a real release-export smoke are still
-outstanding) are in
-[`docs/audits/M1_ENGINEERING_FOUNDATION.md`](docs/audits/M1_ENGINEERING_FOUNDATION.md).
+assertion modes on every push/PR. M1 design and evidence are in
+[`docs/audits/M1_ENGINEERING_FOUNDATION.md`](docs/audits/M1_ENGINEERING_FOUNDATION.md);
+its closure evidence (hosted run + real release-export smoke, GUT) is in
+[`docs/audits/M2_PLATFORM_QUALIFICATION.md`](docs/audits/M2_PLATFORM_QUALIFICATION.md).
+
+## Build exports (M2)
+
+Prerequisites: the pinned Godot 4.7 editor (above) **plus** the matching
+4.7 export templates installed under
+`~/.local/share/godot/export_templates/4.7.stable/`; for Android also
+JDK 17 and an Android SDK (`ANDROID_HOME`) with build-tools. The script
+fails loudly if any of these is missing:
+
+```
+tools/export_builds.sh linux     # build/red-dust-linux-x86_64 (+ .pck)
+tools/export_builds.sh windows   # build/red-dust-windows-x86_64.exe (+ .pck)
+tools/export_builds.sh android   # build/red-dust-android-arm64-debug.apk (debug-signed, test only)
+tools/export_builds.sh all       # all three + build/SHA256SUMS.txt
+```
+
+CI builds the same exports, boot-smokes the Linux release binary, checks
+the release PCKs contain no GUT/tests, and uploads the artifacts. There is
+no store signing and no Play Store claim; the Android build is a
+debug-signed test APK (arm64 only).
 
 ## Things worth knowing
 

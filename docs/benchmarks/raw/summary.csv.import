@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://blxfxa36o6hh1"
+
+[deps]
+
+files=["res://docs/benchmarks/raw/summary.actual.translation", "res://docs/benchmarks/raw/summary.rendering.translation", "res://docs/benchmarks/raw/summary.software.translation", "res://docs/benchmarks/raw/summary.samples.translation", "res://docs/benchmarks/raw/summary.avg.translation", "res://docs/benchmarks/raw/summary.p95.translation", "res://docs/benchmarks/raw/summary.fps.translation", "res://docs/benchmarks/raw/summary.draw.translation", "res://docs/benchmarks/raw/summary.static.translation", "res://docs/benchmarks/raw/summary.texture.translation", "res://docs/benchmarks/raw/summary.quality.translation", "res://docs/benchmarks/raw/summary.evidence.translation"]
+
+source_file="res://docs/benchmarks/raw/summary.csv"
+dest_files=["res://docs/benchmarks/raw/summary.actual.translation", "res://docs/benchmarks/raw/summary.rendering.translation", "res://docs/benchmarks/raw/summary.software.translation", "res://docs/benchmarks/raw/summary.samples.translation", "res://docs/benchmarks/raw/summary.avg.translation", "res://docs/benchmarks/raw/summary.p95.translation", "res://docs/benchmarks/raw/summary.fps.translation", "res://docs/benchmarks/raw/summary.draw.translation", "res://docs/benchmarks/raw/summary.static.translation", "res://docs/benchmarks/raw/summary.texture.translation", "res://docs/benchmarks/raw/summary.quality.translation", "res://docs/benchmarks/raw/summary.evidence.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

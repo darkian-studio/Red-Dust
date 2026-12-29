@@ -11,6 +11,15 @@ name: Godot project validation
 # the deliberate negative assertion test, quality/contract checks, and a
 # smoke benchmark whose output is uploaded as an artifact -- it never
 # overwrites the committed baseline in docs/benchmarks/.
+#
+# M2 (Ticket 005) adds: a headless GUT unit-test step (dev-only addon,
+# exits non-zero on failure) and a separate `exports` job that builds the
+# Linux/Windows release exports and the arm64 Android debug APK from
+# checksum-verified 4.7 templates, boots the Linux release binary under
+# Xvfb to prove the DevCapture release gate, checks the PCK contains no
+# GUT/tests, and uploads artifacts named by target/build-type/commit.
+# Emulator/device boot is deliberately NOT a CI gate (no reliable device
+# in hosted CI); see docs/audits/M2_PLATFORM_QUALIFICATION.md.
 
 on:
   push:
@@ -78,6 +87,12 @@ jobs:
           set -euo pipefail
           godot --headless --path . --script scripts/tools/list_anims.gd 2>&1 | tee "$RUNNER_TEMP/logs/list_anims.log"
           godot --headless --path . --script scripts/tools/list_mats.gd 2>&1 | tee "$RUNNER_TEMP/logs/list_mats.log"
+
+      - name: GUT unit tests (dev-only addon; non-zero exit on failure)
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 300 godot --headless --path . -s addons/gut/gut_cmdln.gd -gdir=res://tests -gexit 2>&1 | tee "$RUNNER_TEMP/logs/gut.log"
 
       - name: Quality-preset and typed-contract checks
         shell: bash
@@ -152,3 +167,143 @@ jobs:
           path: ${{ runner.temp }}/benchmark_v1.json
           if-no-files-found: ignore
           retention-days: 30
+
+  exports:
+    name: Release exports (Linux/Windows/Android) + Linux boot smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GODOT_VERSION: "4.7.stable.official.5b4e0cb0f"
+      GODOT_ZIP_SHA256: "0b1a6c54c2c619c12e169fe9241edda4b81080b519451cec2984bf0d2c6cb73c"
+      # SHA-256 of Godot_v4.7-stable_export_templates.tpz as downloaded
+      # from the official 4.7-stable release and recorded in M2
+      # (docs/audits/M2_PLATFORM_QUALIFICATION.md); recomputed at download
+      # time below and compared against this pin.
+      TEMPLATES_TPZ_SHA256: "9714459dc071907c0f3d5f17d608faf69e7cda21331fc5d39c4503ffa4e99eec"
+      VK_ICD_FILENAMES: "/usr/share/vulkan/icd.d/lvp_icd.json"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install software Vulkan, virtual display and JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Install Mesa software Vulkan and Xvfb
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mesa-vulkan-drivers vulkan-tools xvfb
+
+      - name: Provision pinned Godot 4.7 editor and checksum-verified export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/godot/bin"
+          cd "$RUNNER_TEMP/godot"
+          curl -fsSL -o Godot_v4.7-stable_linux.x86_64.zip \
+            https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_linux.x86_64.zip
+          echo "$GODOT_ZIP_SHA256  Godot_v4.7-stable_linux.x86_64.zip" | sha256sum -c -
+          python3 -m zipfile -e Godot_v4.7-stable_linux.x86_64.zip .
+          chmod +x Godot_v4.7-stable_linux.x86_64
+          ln -sf "$RUNNER_TEMP/godot/Godot_v4.7-stable_linux.x86_64" "$RUNNER_TEMP/godot/bin/godot"
+          echo "$RUNNER_TEMP/godot/bin" >> "$GITHUB_PATH"
+          actual="$(godot --version)"
+          echo "godot --version: $actual"
+          test "$actual" = "$GODOT_VERSION"
+          curl -fsSL -o Godot_v4.7-stable_export_templates.tpz \
+            https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_export_templates.tpz
+          echo "$TEMPLATES_TPZ_SHA256  Godot_v4.7-stable_export_templates.tpz" | sha256sum -c -
+          mkdir -p "$HOME/.local/share/godot/export_templates/4.7.stable"
+          python3 -m zipfile -e Godot_v4.7-stable_export_templates.tpz "$RUNNER_TEMP/tpz"
+          cp -r "$RUNNER_TEMP/tpz/templates/." "$HOME/.local/share/godot/export_templates/4.7.stable/"
+          test "$(cat "$HOME/.local/share/godot/export_templates/4.7.stable/version.txt")" = "4.7.stable"
+
+      - name: Configure Android editor settings (SDK + JDK 17)
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -n "${ANDROID_HOME:-}" || { echo "::error::ANDROID_HOME unset on runner"; exit 1; }
+          ls "$ANDROID_HOME/build-tools/"*/aapt2 >/dev/null || { echo "::error::no aapt2 in $ANDROID_HOME/build-tools"; exit 1; }
+          # Generate editor settings, then pin JDK/SDK paths explicitly.
+          godot --headless --editor --path . --quit >/dev/null 2>&1 || true
+          SETTINGS="$HOME/.config/godot/editor_settings-4.7.tres"
+          test -f "$SETTINGS"
+          sed -i "s|^export/android/java_sdk_path = .*|export/android/java_sdk_path = \"$JAVA_HOME\"|" "$SETTINGS"
+          sed -i "s|^export/android/android_sdk_path = .*|export/android/android_sdk_path = \"$ANDROID_HOME\"|" "$SETTINGS"
+          grep -E "java_sdk_path|android_sdk_path" "$SETTINGS"
+
+      - name: Build exports (Linux + Windows release, Android arm64 debug APK)
+        shell: bash
+        run: |
+          set -euo pipefail
+          GODOT=godot tools/export_builds.sh all
+
+      - name: Boot-smoke the Linux release export (DevCapture must stay inert)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/logs"
+          # In a release build `--walk` must NOT run a test: the game boots
+          # and keeps running, so `timeout` kills it (124) -- anything else
+          # (clean early exit/crash) fails this step. --verbose buffers are
+          # flushed to the log so the evidence is inspectable after kill.
+          set +e
+          timeout 35 xvfb-run -a -s "-screen 0 1280x720x24" \
+            ./build/red-dust-linux-x86_64 --verbose -- --walk \
+            > "$RUNNER_TEMP/logs/export-boot.log" 2>&1
+          code=$?
+          set -e
+          if [ "$code" -ne 124 ] && [ "$code" -ne 143 ]; then
+            echo "::error::release binary exited early ($code); expected timeout-kill of a running game"
+            exit 1
+          fi
+          grep -q "DevCapture: disabled in release" "$RUNNER_TEMP/logs/export-boot.log" \
+            || { echo "::error::no DevCapture release-disable evidence in boot log"; exit 1; }
+          grep -q "world.tscn" "$RUNNER_TEMP/logs/export-boot.log" \
+            || { echo "::error::main scene load not evidenced in boot log"; exit 1; }
+          if grep -q "PASS: walk test" "$RUNNER_TEMP/logs/export-boot.log"; then
+            echo "::error::--walk ran a test inside the release export; DevCapture gate broken"
+            exit 1
+          fi
+          echo "Release boot smoke OK (timeout-kill $code, DevCapture inert, scene loaded, no test ran)."
+
+      - name: Verify GUT/tests absent from release PCKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          for pck in build/red-dust-linux-x86_64.pck build/red-dust-windows-x86_64.pck; do
+            if strings "$pck" | grep -q "addons/gut"; then
+              echo "::error::GUT addon found in $pck"; exit 1
+            fi
+            if strings "$pck" | grep -q "tests/test_"; then
+              echo "::error::unit tests found in $pck"; exit 1
+            fi
+            echo "$pck: no GUT/tests content"
+          done
+
+      - name: Upload export artifacts (target + build type + commit in name)
+        uses: actions/upload-artifact@v4
+        with:
+          name: red-dust-exports-${{ github.sha }}
+          path: |
+            build/red-dust-linux-x86_64
+            build/red-dust-linux-x86_64.pck
+            build/red-dust-windows-x86_64.exe
+            build/red-dust-windows-x86_64.pck
+            build/red-dust-android-arm64-debug.apk
+            build/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload export logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-export-logs
+          path: ${{ runner.temp }}/logs/
+          if-no-files-found: ignore
+          retention-days: 14

@@ -1,0 +1,82 @@
+{
+	"draw_calls": {
+		"average": 718.318181818182,
+		"max": 849
+	},
+	"frame_time_ms": {
+		"average": 133.697621212121,
+		"buckets": {
+			"16.7-33.3ms": 0,
+			"33.3-50ms": 0,
+			"<=16.7ms": 0,
+			">50ms": 22
+		},
+		"fps_average": 7.47956463947422,
+		"max": 150.0,
+		"min": 117.142666666668,
+		"p95": 146.827666666668,
+		"sample_count": 22,
+		"stddev": 8.5242567709999
+	},
+	"generated_unix_time": 1798549372,
+	"godot_version": "4.7-stable (official)",
+	"godot_version_hash": "5b4e0cb0fd279832bbdd69fed5354d4e5ad26f88",
+	"memory_bytes": {
+		"note": "Static = Performance.MEMORY_STATIC. Texture = RenderingServer RENDERING_INFO_TEXTURE_MEM_USED as reported by this renderer (0 means the renderer does not report it, not zero usage).",
+		"static_average": 58427356.2727273,
+		"static_max": 58430581.0,
+		"texture_average": 51670613.0,
+		"texture_max": 51670613.0
+	},
+	"os": "Linux",
+	"processor": "AMD EPYC 9V74 80-Core Processor",
+	"quality_settings": {
+		"feature_support": {
+			"glow": true,
+			"msaa_3d": true,
+			"renderer": "forward_plus",
+			"resolution_scale": true,
+			"shadow_distance": true,
+			"ssao": true
+		},
+		"glow_enabled": true,
+		"glow_supported": true,
+		"msaa_3d": 2,
+		"post_effects_supported": true,
+		"preset": "medium",
+		"renderer": "forward_plus",
+		"resolution_scale": 1.0,
+		"shadow_atlas_size_requested": 4096,
+		"shadow_enabled": true,
+		"shadow_max_distance": 260.0,
+		"ssao_enabled": true,
+		"ssao_supported": true
+	},
+	"rendering_device": "unavailable",
+	"rendering_method": "forward_plus",
+	"route": {
+		"description": "Spawn car (23,1,0) entered via normal path, hold move_forward up the spawn road (world -Z), default follow camera. Warm-up excluded; ambient traffic/pedestrians unseeded (documented variability).",
+		"end_position": [
+			23.0,
+			0.694712281227112,
+			-66.2047653198242
+		],
+		"final_speed_kmh": 80.8615379333496,
+		"max_speed_kmh": 80.8615379333496,
+		"physics_frames_total": 300,
+		"sampled_seconds_nominal": 3.0,
+		"start_position": [
+			23.0,
+			0.99611109495163,
+			0.0
+		],
+		"warmup_physics_frames": 120
+	},
+	"schema": "red-dust-benchmark-v1",
+	"software_rendering": "unknown",
+	"verdict_failures": [],
+	"viewport_size": [
+		1280.0,
+		720.0
+	]
+}

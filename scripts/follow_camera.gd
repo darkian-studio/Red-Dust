@@ -40,10 +40,16 @@ func _running_self_test() -> bool:
 	return false
 
 
+## Orbit by a relative pointer delta. Shared by mouse look and the touch
+## adapter's drag area so both paths clamp pitch identically.
+func apply_look_delta(relative: Vector2) -> void:
+	yaw -= relative.x * mouse_sensitivity
+	_pitch = clampf(_pitch - relative.y * mouse_sensitivity, min_pitch, max_pitch)
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		yaw -= event.relative.x * mouse_sensitivity
-		_pitch = clampf(_pitch - event.relative.y * mouse_sensitivity, min_pitch, max_pitch)
+		apply_look_delta(event.relative)
 	elif event.is_action_pressed("release_cursor"):
 		# Let the mouse out so the window can be closed or moved.
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
