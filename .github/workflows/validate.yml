@@ -141,15 +141,11 @@ jobs:
           timeout 180 xvfb-run -a -s "-screen 0 1280x720x24" godot --path . -- --walk --test-invert-direction 2>&1 | tee "$RUNNER_TEMP/logs/negative-walk.log"
           code=${PIPESTATUS[0]}
           set -e
-          if [ "$code" -eq 0 ]; then
-            echo "::error::Negative test unexpectedly passed (exit 0); assertion/exit path is broken"
+          if [ "$code" -ne 1 ]; then
+            echo "::error::Negative test returned $code; expected assertion failure exit code 1 (not success, timeout, or crash)"
             exit 1
           fi
-          if [ "$code" -eq 124 ] || [ "$code" -eq 137 ] || [ "$code" -eq 143 ]; then
-            echo "::error::Negative test timed out or was killed ($code); this does not prove the assertion path"
-            exit 1
-          fi
-          echo "Negative test correctly exited non-zero ($code); assertion path verified."
+          echo "Negative test correctly exited 1; assertion path verified."
 
       - name: Smoke benchmark (artifact only; committed baseline untouched)
         shell: bash
