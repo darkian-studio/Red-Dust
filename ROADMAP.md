@@ -24,9 +24,12 @@ vertical-slice work, however polished pieces look.
 ## M0 — Qualify the baseline **[Foundation]** *(complete)*
 
 *Why first:* every later milestone assumes the checked-in game runs as its
-README says. The audit could not run any Godot-executing checks here (no
-binary, exit 127) and found a suspected animation-name break (§2.1 of audit).
-Building on an unqualified baseline is the top risk (R1).
+README says. The M0 qualification has now verified a clean Godot 4.7 import,
+resolved the animation-name question against Godot's imported data, and run
+all five documented modes plus both probes successfully. M1 builds on that
+qualified baseline by replacing hard-coded input with InputMap actions,
+turning the capture harness into asserting tests, and adding reproducible
+engineering and performance measurements.
 
 M0 is complete: see `docs/audits/M0_BASELINE_VERIFICATION.md` for the
 runtime evidence (Godot 4.7.stable.official, clean import, all five modes
