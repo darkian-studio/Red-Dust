@@ -1,6 +1,9 @@
+class_name OnFootPlayer
 extends CharacterBody3D
 ## On-foot player. Moves relative to wherever the camera is looking, which is
 ## what every third-person game does and what makes stick/WASD movement feel right.
+## Input comes from InputMap actions (see project.godot [input]): move_* for
+## directions, run (SHIFT), jump (SPACE), punch (F).
 
 @export var walk_speed := 4.2
 @export var run_speed := 8.5
@@ -53,21 +56,21 @@ func _dress() -> void:
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= _gravity * delta
-	elif Input.is_key_pressed(KEY_SPACE):
+	elif Input.is_action_pressed("jump"):
 		velocity.y = jump_velocity
 
 	var input := Vector2.ZERO
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+	if Input.is_action_pressed("move_forward"):
 		input.y += 1.0
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+	if Input.is_action_pressed("move_back"):
 		input.y -= 1.0
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+	if Input.is_action_pressed("move_right"):
 		input.x += 1.0
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+	if Input.is_action_pressed("move_left"):
 		input.x -= 1.0
 	input = input.limit_length(1.0)
 
-	running = Input.is_key_pressed(KEY_SHIFT)
+	running = Input.is_action_pressed("run")
 	var speed := run_speed if running else walk_speed
 
 	var direction := _camera_relative(input)
@@ -82,7 +85,7 @@ func _physics_process(delta: float) -> void:
 		rotation.y = lerp_angle(rotation.y, wanted, turn_speed * delta)
 
 	_punch_cooldown = maxf(_punch_cooldown - delta, 0.0)
-	if Input.is_key_pressed(KEY_F) and _punch_cooldown == 0.0:
+	if Input.is_action_pressed("punch") and _punch_cooldown == 0.0:
 		_punch_cooldown = 0.6
 		_punch()
 		_anim.play("Punch_Jab", 0.1)
@@ -136,7 +139,8 @@ func _camera_relative(input: Vector2) -> Vector3:
 	# Use the camera's *target* yaw, not its current basis. The camera lags behind
 	# the player, so steering off its live orientation feeds back on itself and
 	# curves a straight input into an arc.
-	var basis := Basis(Vector3.UP, cam.yaw) if "yaw" in cam else cam.global_transform.basis
+	var follow_cam := cam as FollowCamera
+	var basis := Basis(Vector3.UP, follow_cam.yaw) if follow_cam != null else cam.global_transform.basis
 	var forward := -basis.z
 	forward.y = 0.0
 	forward = forward.normalized()

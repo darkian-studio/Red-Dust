@@ -1,6 +1,9 @@
-extends RigidBody3D
+extends ControllableRigidVehicle
 ## Arcade helicopter. Enter with E like any vehicle.
-## SPACE climbs, SHIFT descends, W/S fly forward/back, A/D turn.
+## Input comes from InputMap actions (see project.godot [input]): climb
+## (SPACE), descend (SHIFT), move_forward/move_back fly, move_left/move_right
+## turn. The shared vehicle contract (active/boosting/get_speed_kmh) lives in
+## ControllableRigidVehicle.
 ##
 ## Flight is velocity-steered rather than force-based - blunt, but stable and
 ## fun, which beats realistic-and-unflyable. Gravity is dialled down while
@@ -13,11 +16,9 @@ extends RigidBody3D
 ## How hard velocity chases the stick. Lower = heavier, more momentum.
 @export var response := 2.2
 
-var active := false:
-	set(value):
-		active = value
-		gravity_scale = 0.3 if value else 1.0
-var boosting := false  # HUD expects it; the heli has no boost
+## Contract hook: dial gravity down while flown so hover needs no PID.
+func _apply_active(value: bool) -> void:
+	gravity_scale = 0.3 if value else 1.0
 
 var _rotor: Node3D
 var _tail_rotor: MeshInstance3D
@@ -38,21 +39,21 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var up_input := 0.0
-	if Input.is_key_pressed(KEY_SPACE):
+	if Input.is_action_pressed("climb"):
 		up_input += 1.0
-	if Input.is_key_pressed(KEY_SHIFT):
+	if Input.is_action_pressed("descend"):
 		up_input -= 1.0
 
 	var fwd_input := 0.0
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+	if Input.is_action_pressed("move_forward"):
 		fwd_input += 1.0
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+	if Input.is_action_pressed("move_back"):
 		fwd_input -= 1.0
 
 	var yaw_input := 0.0
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+	if Input.is_action_pressed("move_left"):
 		yaw_input += 1.0
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+	if Input.is_action_pressed("move_right"):
 		yaw_input -= 1.0
 
 	rotation.y += yaw_input * yaw_rate * delta
@@ -69,10 +70,6 @@ func _physics_process(delta: float) -> void:
 
 	linear_velocity = linear_velocity.lerp(target, clampf(response * delta, 0.0, 1.0))
 	angular_velocity = Vector3.ZERO
-
-
-func get_speed_kmh() -> float:
-	return linear_velocity.length() * 3.6
 
 
 func _build_visual() -> void:

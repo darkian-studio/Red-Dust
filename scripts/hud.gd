@@ -5,25 +5,24 @@ extends CanvasLayer
 @onready var _speed: Label = $Speed
 @onready var _prompt: Label = $Prompt
 
-var _game: Node
+var _game: GameState
 
 
 func _ready() -> void:
-	_game = get_tree().get_first_node_in_group("game")
+	_game = get_tree().get_first_node_in_group("game") as GameState
 
 
 func _process(_delta: float) -> void:
 	if _game == null:
-		_game = get_tree().get_first_node_in_group("game")
+		_game = get_tree().get_first_node_in_group("game") as GameState
 		return
 
-	var active: Node = _game.get_active()
-	if active == null:
+	if _game.get_active() == null:
 		return
 
-	if _game.driving != null:
-		_speed.text = "%d km/h" % roundi(active.get_speed_kmh())
-		if active.boosting:
+	if _game.is_driving():
+		_speed.text = "%d km/h" % roundi(_game.get_active_speed_kmh())
+		if _game.is_active_boosting():
 			_speed.text += "   BOOST"
 			_speed.modulate = Color(1.0, 0.72, 0.3)
 		else:

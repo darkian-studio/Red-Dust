@@ -72,6 +72,12 @@ The helicopter sits on the glowing helipad at the far north end of the spawn
 road. Stunt ramps: two on the east-edge strip (traffic-free drag strip), one on
 the spawn road heading north.
 
+All controls are InputMap actions defined in `project.godot` (`[input]`) —
+`move_forward/back/left/right`, `run`/`boost`/`descend` (SHIFT, per
+context), `jump`/`brake`/`climb` (SPACE, per context), `interact` (E),
+`punch` (F), `respawn` (R), `screenshot` (F12), `release_cursor` (ESC) —
+with the physical bindings above. Scripts poll actions, never raw keys.
+
 ## What's here (baseline)
 
 | File | What it does |
@@ -91,40 +97,61 @@ the spawn road heading north.
 | `scripts/follow_camera.gd` | Mouse-orbit third-person camera that follows whatever you control |
 | `scripts/chase_camera.gd` | Earlier chase camera, kept for reference (not used by the main scene) |
 | `scripts/hud.gd` | Speed readout and enter/exit prompt |
-| `scripts/dev_capture.gd` | F12 screenshots, plus the automated test modes below |
+| `scripts/dev_capture.gd` | F12 screenshots, plus the assertion-based test and benchmark modes below (debug/editor builds only; gated out of release exports) |
+| `scripts/contracts/` | Typed vehicle contracts (`ControllableVehicleBody` for car/truck, `ControllableRigidVehicle` for the helicopter) consumed via `GameState` |
+| `scripts/quality_presets.gd` | Central Low/Medium/High quality-preset applier (Medium = today's look); `--quality=low|medium|high` |
 | `scripts/tools/` | Small headless tools that print the character GLB's animations and materials |
 | `shaders/` | Building facades and road markings, drawn in shaders instead of textures |
 
 ## Verifying changes without watching
 
+The dev harness (M1) synthesises real InputMap actions rather than poking
+`engine_force` directly, so tests exercise the same input path a player
+would: `--drive` even gets into the car through the normal `interact`
+code path. Each mode asserts explicit predicates (movement direction and
+displacement, speed ranges, upright state, boost engagement, vehicle
+entry) and exits **0 only if all pass** — a failure prints `FAIL:` lines
+and exits non-zero. Watch the printed coordinates: on a straight input
+the cross-axis should stay *pinned*. Drift there has caught two real
+bugs already. Screenshot modes need a display (on a GPU-less runner use
+Xvfb + Mesa software Vulkan, as CI does); `--shot` exits non-zero if the
+capture cannot be taken or saved.
+
 ```
-# boot the game, screenshot one frame, quit
+# boot the game, screenshot one frame, quit (exit != 0 if capture fails)
 godot --path . -- --shot
 
-# run on foot for 5s, logging speed and position
+# run on foot for 5s, assert direction/speed/upright, quit
 godot --path . -- --walk
 
-# get in the car, hold throttle 5s, log, screenshot, quit
+# get in the car, hold throttle 5s, assert, screenshot, quit
 godot --path . -- --drive
 
-# same but holding SHIFT
+# same but holding boost
 godot --path . -- --boost
 
-# get in the helicopter, fly forward and climb
+# get in the helicopter, fly forward and climb, assert
 godot --path . -- --fly
+
+# deliberate negative test: must exit non-zero (CI checks this)
+godot --path . -- --walk --test-invert-direction
+
+# quality presets (Low/Medium/High apply + read-back) and typed contracts
+godot --path . -- --quality-check
+godot --path . -- --contract-check
+
+# Benchmark v1 on the fixed spawn-road route -> JSON metrics
+godot --path . -- --benchmark --benchmark-out=res://docs/benchmarks/benchmark_v1.json
 ```
 
-These synthesise real key events rather than poking `engine_force` directly, so
-they exercise the same input path a player would: `--drive` even gets into the
-car through the normal `E` code path. Watch the printed coordinates: on a
-straight input the cross-axis should stay *pinned*. Drift there has caught two
-real bugs already. Each test saves its screenshot into `screenshots/`.
-
-Note (audit §4): these modes print logs for a human to check — they do not
-yet assert values or return a failing exit code. Turning them into asserting
-tests is Roadmap milestone M1. M0 ran all five modes on the pinned
-Godot 4.7 and recorded the results in
-`docs/audits/M0_BASELINE_VERIFICATION.md`.
+Select a quality preset for any run with `--quality=low|medium|high`
+(default `medium`, today's look). The committed benchmark baseline and
+its limits are in [`docs/benchmarks/BASELINE_V1.md`](docs/benchmarks/BASELINE_V1.md);
+CI (`.github/workflows/validate.yml`) runs the import, probes and all
+assertion modes on every push/PR. M1 design, evidence and remaining
+limitations (first GitHub run and a real release-export smoke are still
+outstanding) are in
+[`docs/audits/M1_ENGINEERING_FOUNDATION.md`](docs/audits/M1_ENGINEERING_FOUNDATION.md).
 
 ## Things worth knowing
 

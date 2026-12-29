@@ -1,8 +1,14 @@
 # Red Dust — Target Architecture (proposal)
 
 Status: **proposal derived from `docs/audits/BASELINE_AUDIT.md` (Ticket 001).**
-Nothing here is implemented yet; this document defines the boundaries the
-next tickets build toward. Verdict it implements: *retain (Godot 4.7 codebase
+Mostly not implemented yet; this document defines the boundaries the
+next tickets build toward. **M1 implemented** (Ticket 003, see
+[`audits/M1_ENGINEERING_FOUNDATION.md`](audits/M1_ENGINEERING_FOUNDATION.md)):
+InputMap actions, typed vehicle/game/camera contracts, the
+quality-preset skeleton, the asserting dev harness with benchmark mode,
+release gating for DevCapture, the headless CI workflow, and Benchmark
+v1. Sections below mark those parts as implemented; everything else
+remains proposal. Verdict it implements: *retain (Godot 4.7 codebase
 and scaffolding) with targeted changes; replace the procedural-grid world.*
 Ticket 004 added an evidence layer ([`audits/OSS_LANDSCAPE.md`](audits/OSS_LANDSCAPE.md),
 [`OSS_ADOPTION_ARCHITECTURE.md`](OSS_ADOPTION_ARCHITECTURE.md),
@@ -72,14 +78,14 @@ its named spike passes; unresolved choices stay deferred in §5.
 | Car/truck driving model (`car.gd` exports, `car.tscn`/`truck.tscn`) | **Preserve feel**, refactor input + enter/exit |
 | Player `CharacterBody3D` + camera-relative movement | **Preserve**, repair animation clips, InputMap |
 | Character GLB (Quaternius CC0) | **Preserve for prototype**; trim unused clips/assets in M5 |
-| `game.gd` active-vehicle state | **Refactor** into a typed vehicle interface |
-| Follow camera orbit | **Refactor**: collision, touch, explicit contract (drop `"yaw" in cam` duck-typing) |
+| `game.gd` active-vehicle state | **Refactor** into a typed vehicle interface — **done in M1** (`ControllableVehicleBody`/`ControllableRigidVehicle` + `GameState` accessors; collision/touch still future) |
+| Follow camera orbit | **Refactor**: collision, touch, explicit contract (drop `"yaw" in cam` duck-typing) — typed contract **done in M1** (`FollowCamera.yaw`); collision/touch still future |
 | Facade/ground shader concepts | **Carry forward** as styles inside the new material system |
 | Shared-material lamp pattern | Carry forward into scatter/MultiMesh |
-| `dev_capture.gd` + `scripts/tools/` | **Preserve & extend**: asserts, exit codes, benchmark mode, release gating |
+| `dev_capture.gd` + `scripts/tools/` | **Preserve & extend**: asserts, exit codes, benchmark mode, release gating — **done in M1** (see §4.8) |
 | `city.gd` grid generator, ground shader grid maths | **Replace** (fixture only) |
 | Traffic grid router, ped rectangle loops | **Replace** with graph-based agents |
-| Hard-coded `KEY_*` polling everywhere | **Replace** with InputMap actions |
+| Hard-coded `KEY_*` polling everywhere | **Replace** with InputMap actions — **done in M1** (`project.godot` `[input]`, 15 actions) |
 | HUD labels | **Replace** with scalable, touch-aware UI |
 | Chase camera | **Archive** (unused today) |
 | Helicopter | Retain code; **out of first-release scope** pending later decision |
@@ -172,11 +178,14 @@ its named spike passes; unresolved choices stay deferred in §5.
 
 ### 4.6 Platform, input, UI
 
-- **InputMap actions** (`move_*`, `drive_*`, `interact`, `jump`, `boost`,
-  `respawn`, `camera_*`, `screenshot`…) bound per device: keyboard/mouse
-  now; touch overlay (virtual sticks/buttons + look-drag) and gamepad as
-  M2/M8 work. All existing `KEY_*` polls migrate; dev_capture synthetic
-  events are re-pointed at actions so tests exercise the player path.
+- **InputMap actions** — **M1 implemented** for keyboard/mouse:
+  `move_forward/back/left/right`, `run`/`boost`/`descend` (SHIFT per
+  context), `jump`/`brake`/`climb` (SPACE per context), `interact`,
+  `punch`, `respawn`, `screenshot`, `release_cursor`, all in
+  `project.godot` `[input]` with the pre-M1 physical bindings unchanged.
+  dev_capture synthetic input sends the same actions, so tests exercise
+  the player path. Touch overlay (virtual sticks/buttons + look-drag)
+  and gamepad remain M2/M8 work.
 - **UI:** anchored/scalable HUD (Godot containers/anchors, safe-area
   margins), settings screens (quality, input), attribution/credits screen
   carrying MIT + CC0 + geo-data attributions into shipped builds.
@@ -189,8 +198,11 @@ its named spike passes; unresolved choices stay deferred in §5.
 
 ### 4.7 Quality tiers & renderer strategy
 
-- Tiers: **Low / Medium / High**, with per-platform defaults (Android and
-  PC may default differently) and per-tier knobs as in audit §6.2:
+- Tiers: **Low / Medium / High** — **M1 skeleton implemented**
+  (`scripts/quality_presets.gd`: resolution scale, MSAA, shadow
+  atlas/reach, SSAO/glow; Medium = today's look; `--quality=…` to select,
+  read back via `--quality-check`), with per-platform defaults (Android and
+  PC may default differently, M2) and per-tier knobs as in audit §6.2:
   resolution scale, MSAA, shadow distance/atlas, SSAO/glow/reflection
   probes, texture-size caps (import overrides), vegetation/particle
   density, LOD distances, streamed-tile radius, agent counts.
@@ -208,9 +220,16 @@ its named spike passes; unresolved choices stay deferred in §5.
   predicates), non-zero exits on failure, JSON/plain log output, a
   benchmark route mode; gate the autoload out of release exports
   (debug flag) while keeping F12-style capture in debug builds.
+  **Implemented in M1** (walk/drive/boost/fly asserts + negative test,
+  `--benchmark` JSON, `template_release` feature-tag gating; the real
+  release-export smoke and the first GitHub CI run remain open — see
+  `audits/M1_ENGINEERING_FOUNDATION.md`).
 - Headless CI job (new): pinned Godot 4.7 import/parse + script checks +
   tool probes (`list_anims`, `list_mats`) on every change — the repo today
   has no game CI, only the ticket-runner workflow.
+  **Added in M1** as `.github/workflows/validate.yml` (runs the same
+  checks plus all assertion modes, the negative test, and a smoke
+  benchmark; first GitHub-hosted run still to be observed).
 - Keep `scripts/tools/` probes; extend with tile/graph validators
   (pipeline outputs checked headlessly before they ship).
 

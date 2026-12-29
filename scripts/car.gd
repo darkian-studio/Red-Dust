@@ -1,6 +1,10 @@
-extends VehicleBody3D
+extends ControllableVehicleBody
 ## Player car. Deliberately simple arcade handling - tune the exported values
 ## until the feel is right, then worry about making it look like a real car.
+## Input comes from InputMap actions (see project.godot [input]): move_* for
+## throttle/steering, boost (SHIFT), brake (SPACE), respawn (R). The shared
+## vehicle contract (active/boosting/get_speed_kmh) lives in
+## ControllableVehicleBody.
 
 ## Measured, not assumed: a positive engine_force pushes this chassis toward its
 ## local +Z, while the model (and Godot's usual convention) treats -Z as forward.
@@ -32,16 +36,8 @@ const FORWARD := -1.0
 ## Seconds on its roof before the car rights itself where it lies.
 @export var self_right_delay := 2.0
 
-var boosting := false
-## Set by game.gd when the player gets in. Parked cars ignore input.
-var active := false
-
 var _spawn_transform: Transform3D
 var _upside_down_for := 0.0
-
-
-## Paint job, applied on spawn. Lets parked_cars.gd vary instances of one scene.
-@export var body_color := Color(0.72, 0.19, 0.16)
 
 
 func _ready() -> void:
@@ -64,19 +60,19 @@ func _physics_process(delta: float) -> void:
 		return
 
 	var throttle := 0.0
-	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+	if Input.is_action_pressed("move_forward"):
 		throttle += 1.0
-	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+	if Input.is_action_pressed("move_back"):
 		throttle -= 1.0
 
 	var steer_input := 0.0
-	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+	if Input.is_action_pressed("move_left"):
 		steer_input += 1.0
-	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+	if Input.is_action_pressed("move_right"):
 		steer_input -= 1.0
 
 	var speed := get_speed_kmh()
-	boosting = Input.is_key_pressed(KEY_SHIFT) and throttle > 0.0
+	boosting = Input.is_action_pressed("boost") and throttle > 0.0
 
 	# Taper power toward the speed ceiling so it doesn't accelerate forever.
 	var ceiling := boost_top_speed_kmh if boosting else top_speed_kmh
@@ -88,7 +84,7 @@ func _physics_process(delta: float) -> void:
 		force = max_engine_force * reverse_force_factor
 	engine_force = FORWARD * throttle * force
 
-	if Input.is_key_pressed(KEY_SPACE):
+	if Input.is_action_pressed("brake"):
 		brake = max_brake_force
 	elif is_zero_approx(throttle):
 		brake = coast_brake
@@ -101,12 +97,8 @@ func _physics_process(delta: float) -> void:
 
 	_handle_recovery(delta)
 
-	if Input.is_key_pressed(KEY_R):
+	if Input.is_action_pressed("respawn"):
 		respawn()
-
-
-func get_speed_kmh() -> float:
-	return linear_velocity.length() * 3.6
 
 
 func respawn() -> void:

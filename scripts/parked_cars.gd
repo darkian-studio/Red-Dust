@@ -27,14 +27,14 @@ const HELI_POS := Vector3(23.0, 0.25, -156.5)
 func _ready() -> void:
 	for spot: Array in SPOTS:
 		var scene: PackedScene = TRUCK if spot[0] == "truck" else CAR
-		var vehicle := scene.instantiate()
+		var vehicle := scene.instantiate() as ControllableVehicleBody
 		vehicle.body_color = spot[3]
 		add_child(vehicle)
 		vehicle.global_position = spot[1]
 		vehicle.rotation.y = spot[2]
 
 	_build_helipad()
-	var heli: RigidBody3D = Heli.new()
+	var heli := Heli.new() as ControllableRigidVehicle
 	add_child(heli)
 	heli.global_position = HELI_POS
 	heli.rotation.y = PI  # nose pointing back down the spawn road

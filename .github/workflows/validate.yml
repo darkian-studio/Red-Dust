@@ -1,0 +1,154 @@
+name: Godot project validation
+
+# Ordinary project-validation CI for Red Dust (M1). This is separate from
+# the reusable OpenCode ticket runner (.github/workflows/opencode.yml),
+# which is unchanged.
+#
+# Evidence standard: pinned Godot 4.7 standard build, clean headless
+# import/parse, the list_anims/list_mats probes, the assertion-based
+# dev_capture scenarios under Xvfb + Mesa software Vulkan (the proven
+# GPU-less-runner setup from docs/audits/M0_BASELINE_VERIFICATION.md),
+# the deliberate negative assertion test, quality/contract checks, and a
+# smoke benchmark whose output is uploaded as an artifact -- it never
+# overwrites the committed baseline in docs/benchmarks/.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GODOT_VERSION: "4.7.stable.official.5b4e0cb0f"
+  GODOT_ZIP_SHA256: "0b1a6c54c2c619c12e169fe9241edda4b81080b519451cec2984bf0d2c6cb73c"
+  VK_ICD_FILENAMES: "/usr/share/vulkan/icd.d/lvp_icd.json"
+
+jobs:
+  validate:
+    name: Import, probes and assertion tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install software Vulkan and virtual display
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq mesa-vulkan-drivers vulkan-tools xvfb
+
+      - name: Provision pinned Godot 4.7 (standard build, checksum-verified)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/godot/bin"
+          cd "$RUNNER_TEMP/godot"
+          curl -fsSL -o Godot_v4.7-stable_linux.x86_64.zip \
+            https://github.com/godotengine/godot/releases/download/4.7-stable/Godot_v4.7-stable_linux.x86_64.zip
+          # Digest recorded from the official 4.7-stable release asset
+          # (GitHub release API digest; also docs/audits/M0_BASELINE_VERIFICATION.md).
+          echo "$GODOT_ZIP_SHA256  Godot_v4.7-stable_linux.x86_64.zip" | sha256sum -c -
+          python3 -m zipfile -e Godot_v4.7-stable_linux.x86_64.zip .
+          chmod +x Godot_v4.7-stable_linux.x86_64
+          ln -sf "$RUNNER_TEMP/godot/Godot_v4.7-stable_linux.x86_64" "$RUNNER_TEMP/godot/bin/godot"
+          echo "$RUNNER_TEMP/godot/bin" >> "$GITHUB_PATH"
+          actual="$("$RUNNER_TEMP/godot/bin/godot" --version)"
+          echo "godot --version: $actual"
+          test "$actual" = "$GODOT_VERSION"
+
+      - name: Clean headless import
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/logs"
+          rm -rf .godot
+          godot --headless --path . --import 2>&1 | tee "$RUNNER_TEMP/logs/import.log"
+          if grep -Eq "SCRIPT ERROR|Parse Error|Failed loading|missing resource" "$RUNNER_TEMP/logs/import.log"; then
+            echo "::error::Import log contains errors"
+            exit 1
+          fi
+
+      - name: Animation and material probes
+        shell: bash
+        run: |
+          set -euo pipefail
+          godot --headless --path . --script scripts/tools/list_anims.gd 2>&1 | tee "$RUNNER_TEMP/logs/list_anims.log"
+          godot --headless --path . --script scripts/tools/list_mats.gd 2>&1 | tee "$RUNNER_TEMP/logs/list_mats.log"
+
+      - name: Quality-preset and typed-contract checks
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 180 xvfb-run -a -s "-screen 0 1280x720x24" godot --path . -- --quality-check 2>&1 | tee "$RUNNER_TEMP/logs/quality-check.log"
+          timeout 180 xvfb-run -a -s "-screen 0 1280x720x24" godot --path . -- --contract-check 2>&1 | tee "$RUNNER_TEMP/logs/contract-check.log"
+
+      - name: Assertion test --walk
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 180 xvfb-run -a -s "-screen 0 1280x720x24" godot --path . -- --walk 2>&1 | tee "$RUNNER_TEMP/logs/walk.log"
+
+      - name: Assertion test --drive
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 180 xvfb-run -a -s "-screen 0 1280x720x24" godot --path . -- --drive 2>&1 | tee "$RUNNER_TEMP/logs/drive.log"
+
+      - name: Assertion test --boost
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 180 xvfb-run -a -s "-screen 0 1280x720x24" godot --path . -- --boost 2>&1 | tee "$RUNNER_TEMP/logs/boost.log"
+
+      - name: Assertion test --fly
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 180 xvfb-run -a -s "-screen 0 1280x720x24" godot --path . -- --fly 2>&1 | tee "$RUNNER_TEMP/logs/fly.log"
+
+      - name: Assertion smoke --shot
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 180 xvfb-run -a -s "-screen 0 1280x720x24" godot --path . -- --shot 2>&1 | tee "$RUNNER_TEMP/logs/shot.log"
+
+      - name: Deliberate negative assertion test (must exit non-zero)
+        shell: bash
+        run: |
+          set -uo pipefail
+          timeout 180 xvfb-run -a -s "-screen 0 1280x720x24" godot --path . -- --walk --test-invert-direction 2>&1 | tee "$RUNNER_TEMP/logs/negative-walk.log"
+          code=${PIPESTATUS[0]}
+          if [ "$code" -eq 0 ]; then
+            echo "::error::Negative test unexpectedly passed (exit 0); assertion/exit path is broken"
+            exit 1
+          fi
+          echo "Negative test correctly exited non-zero ($code); assertion path verified."
+
+      - name: Smoke benchmark (artifact only; committed baseline untouched)
+        shell: bash
+        run: |
+          set -euo pipefail
+          timeout 300 xvfb-run -a -s "-screen 0 1280x720x24" godot --path . -- --benchmark --benchmark-out="$RUNNER_TEMP/benchmark_v1.json" 2>&1 | tee "$RUNNER_TEMP/logs/benchmark.log"
+          test -s "$RUNNER_TEMP/benchmark_v1.json"
+
+      - name: Upload logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: godot-validation-logs
+          path: ${{ runner.temp }}/logs/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Upload benchmark output
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmark-v1-smoke
+          path: ${{ runner.temp }}/benchmark_v1.json
+          if-no-files-found: ignore
+          retention-days: 30

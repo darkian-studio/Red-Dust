@@ -6,7 +6,9 @@ acceptance criteria, and the evidence that proves it. Nothing is labelled
 done unless it already exists in the repository and was verified in the
 audit (grep/parse-level checks are marked as such). M0 has since been
 verified at runtime on Godot 4.7 — see
-`docs/audits/M0_BASELINE_VERIFICATION.md`. Nothing in M1 or later is done.
+`docs/audits/M0_BASELINE_VERIFICATION.md`. M1 is partially implemented
+(see its status note and `docs/audits/M1_ENGINEERING_FOUNDATION.md`);
+nothing in M2 or later is done.
 
 Strand tags: **[Foundation]** engineering · **[World]** Harare construction ·
 **[Visual]** quality/art · **[Gameplay]** systems · **[Platform]** readiness.
@@ -81,29 +83,51 @@ question closed with evidence.
 for touch (M2), the benchmark (M1/M7) and every gameplay test after. Quality
 *knobs* come before quality *art* so art (M7) is tuned against measurements.
 
-- [ ] Introduce InputMap actions; migrate every `KEY_*` poll in
+**Status: partial (2026-12-29).** Five of seven items are implemented and
+verified in-environment with behaviour-identical physics values; see
+[`docs/audits/M1_ENGINEERING_FOUNDATION.md`](docs/audits/M1_ENGINEERING_FOUNDATION.md).
+Remaining to close M1: observe the first green GitHub Actions run of the
+new validation workflow, and smoke-test a real release export (templates
+were not available in the M1 environment) for the DevCapture gate.
+
+- [x] Introduce InputMap actions; migrate every `KEY_*` poll in
   `player.gd`, `car.gd`, `heli.gd`, `game.gd`, `follow_camera.gd`; keep
-  keyboard/mouse defaults identical to today's controls.
-- [ ] Point `dev_capture.gd` synthetic input at the same actions; add
+  keyboard/mouse defaults identical to today's controls. (15 actions in
+  `project.godot` `[input]`; scenario physics values identical to M0.)
+- [x] Point `dev_capture.gd` synthetic input at the same actions; add
   assertions (speed/position/upright predicates per mode) and non-zero
   exit codes on failure; keep the log format humans already read.
+  (Negative test `--walk --test-invert-direction` exits 1, verified.)
 - [ ] Gate the capture autoload out of release exports (debug flag/path);
-  keep F12 in debug builds.
+  keep F12 in debug builds. (Implemented: `template_release` feature-tag
+  override on the autoload entry, verified via the engine's own
+  feature-resolution function, plus an in-script `template_release`
+  self-disable. **Unverified:** a real release export — no templates in
+  the M1 environment, so no export was produced.)
 - [ ] Add a headless CI job: pinned Godot import/parse + `list_anims`/
-  `list_mats` probes. (Today the only workflow is the ticket runner.)
-- [ ] Typed vehicle/game contracts replacing duck-typing
+  `list_mats` probes. (Added as `.github/workflows/validate.yml` and run
+  step-for-step locally; **the first GitHub-hosted run is still to be
+  observed green**.)
+- [x] Typed vehicle/game contracts replacing duck-typing
   (`active`/`get_speed_kmh()`/`boosting`/`yaw`-in-cam checks) — minimal,
-  behaviour-preserving.
-- [ ] Quality-preset skeleton: Low/Medium/High setting groups (resolution
+  behaviour-preserving. (`ControllableVehicleBody` /
+  `ControllableRigidVehicle` contracts; `GameState` checked accessors;
+  `--contract-check` passes.)
+- [x] Quality-preset skeleton: Low/Medium/High setting groups (resolution
   scale, MSAA, shadows, SSAO/glow toggles) with today's look as the
-  starting Medium; no visual redesign yet.
-- [ ] Benchmark v1 on the current 322 m map: fixed drive route via the
+  starting Medium; no visual redesign yet. (`scripts/quality_presets.gd`;
+  actual values read back by `--quality-check`.)
+- [x] Benchmark v1 on the current 322 m map: fixed drive route via the
   extended harness; record frame-time percentiles, draw calls, memory.
+  (`docs/benchmarks/BASELINE_V1.md` + `benchmark_v1.json`; software-
+  renderer baseline, labelled as such.)
 
 **Acceptance:** `walk/drive/boost/fly` pass headlessly with asserts +
 exit 0 on the dev machine/CI; deliberately breaking a predicate (e.g.
 wrong expected Z direction) yields exit ≠ 0; all controls behave as before
-per README table; benchmark v1 table committed.
+per README table; benchmark v1 table committed. (Met locally; the
+GitHub-CI-green and real-release-export parts of the acceptance remain
+open as noted above, so M1 is not yet marked complete.)
 
 ## M2 — Platform & renderer spike: PC + Android decision **[Platform]**
 
