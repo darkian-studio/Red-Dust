@@ -11,9 +11,11 @@ verified at runtime on Godot 4.7 — see
 Ticket 005 added the M2 platform-qualification evidence and spikes
 (export presets/builds produced, GUT adopted dev-only, touch prototype,
 Terrain3D/Traffic Sim verdicts — see
-`docs/audits/M2_PLATFORM_QUALIFICATION.md`). M2 is **not** complete: its
-physical-device renderer/touch gates remain open, and no Harare world or
-production native-candidate integration has been done.
+`docs/audits/M2_PLATFORM_QUALIFICATION.md`). M2 is **not** complete: its physical-device renderer/touch gates remain
+open. The owner has reported smooth basic operation on a physical 6 GB
+phone, but renderer comparison, sustained thermal qualification and the
+full touch acceptance flow remain outstanding. M3 proceeds in parallel
+without hard-coding unresolved platform choices.
 
 Strand tags: **[Foundation]** engineering · **[World]** Harare construction ·
 **[Visual]** quality/art · **[Gameplay]** systems · **[Platform]** readiness.
@@ -88,22 +90,14 @@ question closed with evidence.
 for touch (M2), the benchmark (M1/M7) and every gameplay test after. Quality
 *knobs* come before quality *art* so art (M7) is tuned against measurements.
 
-**Status: partial (updated 2026-12-29, Ticket 005).** Five of seven items
-were implemented in M1 and verified in-environment with
-behaviour-identical physics values; see
+**Status: COMPLETE (2026-12-29).** The implementation and local
+verification are documented in
 [`docs/audits/M1_ENGINEERING_FOUNDATION.md`](docs/audits/M1_ENGINEERING_FOUNDATION.md).
-Ticket 005 (M2 audit, Checkpoint A) has since produced a real release
-export and boot-smoked it locally (DevCapture inert in release), and
-adopted GUT as the additive dev-only unit layer (pinned
-`aeb5d4f3…`, 10 tests green locally, verified absent from release PCKs).
-**M1 therefore still lacks only the hosted gate:** the first green
-GitHub Actions run of `validate.yml` must be observed after this change
-is published — local execution does not substitute. Until that run is
-green, M1 is **not** marked complete (see
-[`docs/audits/M2_PLATFORM_QUALIFICATION.md`](docs/audits/M2_PLATFORM_QUALIFICATION.md) §A1).
-(The Ticket 005 re-run re-executed the full local suite and all exports
-in a fresh environment with identical results and byte-identical
-desktop binaries; A1 remains the sole open M1 gate.)
+Ticket 005 added release-export verification and the dev-only GUT unit
+layer. Hosted run 52565899234 on the Actions mirror passed both jobs:
+validation (162644948786) and release exports (162644948231). This
+closes the final M1 gate; see
+[`docs/audits/M2_PLATFORM_QUALIFICATION.md`](docs/audits/M2_PLATFORM_QUALIFICATION.md) §A1.
 
 - [x] Introduce InputMap actions; migrate every `KEY_*` poll in
   `player.gd`, `car.gd`, `heli.gd`, `game.gd`, `follow_camera.gd`; keep
@@ -164,8 +158,10 @@ export presets means Android is unaddressed, not merely untested.
   10–15 min sustained/thermal behaviour, feature losses (SSAO, glow,
   shadow quality) per renderer. No device? Procure/designate before this
   milestone — emulator numbers do not close it. (**Ticket 005 status:
-  NOT RUN on physical devices.** Only llvmpipe software-renderer smoke
-  rows exist (`docs/benchmarks/M2_PLATFORM_MATRIX.md`); the APK was
+  no formal renderer matrix run.** The owner has separately reported
+  smooth basic operation on a physical 6 GB Android phone; this is
+  qualitative bring-up evidence, not benchmark/thermal evidence. Only
+  llvmpipe software-renderer smoke rows exist (`docs/benchmarks/M2_PLATFORM_MATRIX.md`); the APK was
   installed/launched on an x86_64 emulator as build smoke only, with
   SwiftShader presentation failures recorded. This item stays open.)
 - [ ] Decision record: renderer per platform (or one shared), minimum
@@ -196,13 +192,17 @@ complete and its renderer/device decision remains open by design — see
 
 ## M3 — World-data pipeline v1: one real Harare slice **[World]**
 
-*Depends on M0 (licence discipline), M2 budgets in outline. Why now:* the
-grid generator is being replaced, not extended (audit §5.2); the pipeline's
-output schema is the contract M4 builds runtime against.
+*Depends on M0 (licence discipline) and M1 (reproducible validation).
+M2 renderer/device qualification proceeds in parallel and is not a gate
+for offline world-data construction. Why now:* the grid generator is
+being replaced, not extended (audit §5.2); the pipeline's output schema
+is the contract M4 builds runtime against. M3 must preserve the custom
+streamed-heightfield fallback and avoid renderer/minimum-device assumptions.
 
 - [ ] Per-source licence verification + provenance/attribution file for
   the chosen geographic snapshot and elevation source (audit §5.5) —
-  **before** any data is committed.
+  **before** any data is committed. Implementation ticket:
+  [`tickets/006-harare-geographic-world-pipeline.md`](tickets/006-harare-geographic-world-pipeline.md).
 - [ ] Pipeline: snapshot → projected metre CRS (pinned, e.g. UTM 36S-class)
   → tile-local outputs; road centreline → lane graph with **left-hand**
   traffic, junctions, sidewalks/crossings by rule where absent.
@@ -330,9 +330,9 @@ attribution bundle committed with the release tag.
 ## Sequencing at a glance
 
 ```
-M0 qualify baseline ──► M1 input/tests/quality skeleton ──► M2 renderer+touch GATE
+M0 qualify baseline ──► M1 input/tests/quality skeleton ──► M2 renderer+touch qualification
                                   │                                │
-                                  │ benchmark v1                   ▼
+                                  │ benchmark v1                   │ (parallel; does not block M3)
                                   └──────────────────────► M3 geo pipeline v1
                                                               │
                                                               ▼
