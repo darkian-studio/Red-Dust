@@ -282,7 +282,13 @@ jobs:
             if strings "$pck" | grep -q "tests/test_"; then
               echo "::error::unit tests found in $pck"; exit 1
             fi
-            echo "$pck: no GUT/tests content"
+            # summary.csv is imported by Godot as a Translation resource;
+            # the presets exclude docs/benchmarks/raw/* (found shipping
+            # inside the PCK in the M2 re-run) -- keep it that way.
+            if strings "$pck" | grep -q "benchmarks/raw"; then
+              echo "::error::raw benchmark data found in $pck"; exit 1
+            fi
+            echo "$pck: no GUT/tests/raw-benchmark content"
           done
 
       - name: Upload export artifacts (target + build type + commit in name)

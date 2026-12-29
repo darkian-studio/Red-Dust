@@ -101,6 +101,9 @@ GitHub Actions run of `validate.yml` must be observed after this change
 is published — local execution does not substitute. Until that run is
 green, M1 is **not** marked complete (see
 [`docs/audits/M2_PLATFORM_QUALIFICATION.md`](docs/audits/M2_PLATFORM_QUALIFICATION.md) §A1).
+(The Ticket 005 re-run re-executed the full local suite and all exports
+in a fresh environment with identical results and byte-identical
+desktop binaries; A1 remains the sole open M1 gate.)
 
 - [x] Introduce InputMap actions; migrate every `KEY_*` poll in
   `player.gd`, `car.gd`, `heli.gd`, `game.gd`, `follow_camera.gd`; keep

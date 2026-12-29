@@ -4,32 +4,32 @@
 		"max": 849
 	},
 	"frame_time_ms": {
-		"average": 133.697621212121,
+		"average": 133.413681818182,
 		"buckets": {
 			"16.7-33.3ms": 0,
 			"33.3-50ms": 0,
 			"<=16.7ms": 0,
 			">50ms": 22
 		},
-		"fps_average": 7.47956463947422,
-		"max": 150.0,
-		"min": 117.142666666668,
-		"p95": 146.827666666668,
+		"fps_average": 7.49548311966096,
+		"max": 148.768333333334,
+		"min": 119.758,
+		"p95": 144.512666666667,
 		"sample_count": 22,
-		"stddev": 8.5242567709999
+		"stddev": 6.61574926582452
 	},
-	"generated_unix_time": 1798549372,
+	"generated_unix_time": 1798561588,
 	"godot_version": "4.7-stable (official)",
 	"godot_version_hash": "5b4e0cb0fd279832bbdd69fed5354d4e5ad26f88",
 	"memory_bytes": {
 		"note": "Static = Performance.MEMORY_STATIC. Texture = RenderingServer RENDERING_INFO_TEXTURE_MEM_USED as reported by this renderer (0 means the renderer does not report it, not zero usage).",
-		"static_average": 58427356.2727273,
-		"static_max": 58430581.0,
+		"static_average": 58430203.8181818,
+		"static_max": 58433446.0,
 		"texture_average": 51670613.0,
 		"texture_max": 51670613.0
 	},
 	"os": "Linux",
-	"processor": "AMD EPYC 9V74 80-Core Processor",
+	"processor": "INTEL(R) XEON(R) PLATINUM 8573C",
 	"quality_settings": {
 		"feature_support": {
 			"glow": true,

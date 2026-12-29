@@ -38,9 +38,13 @@ This is deliberately labelled everywhere as software-renderer smoke.
 
 | Renderer (actual) | Samples | Avg frame | p95 frame | Avg FPS | Draw calls avg | Static mem avg | Texture mem reported |
 |---|---|---|---|---|---|---|---|
-| Forward+ | 22 | 133.97 ms | 142.60 ms | 7.46 | 635.8 | 76,246,963 B | 215,173,888 B |
-| Mobile | 22 | 132.59 ms | 148.27 ms | 7.54 | 366.7 | 70,873,321 B | 138,485,504 B |
-| Compatibility | 22 | 133.70 ms | 146.83 ms | 7.48 | 718.3 | 58,427,356 B | 51,670,613 B |
+| Forward+ | 22 | 133.12 ms | 143.87 ms | 7.51 | 635.8 | 76,249,966 B | 215,173,888 B |
+| Mobile | 22 | 132.97 ms | 144.87 ms | 7.52 | 366.7 | 70,875,578 B | 138,485,504 B |
+| Compatibility | 22 | 133.41 ms | 144.51 ms | 7.50 | 718.3 | 58,430,204 B | 51,670,613 B |
+
+(Rows regenerated in the Ticket 005 re-run on the same host class;
+first-run averages were 133.97 / 132.59 / 133.70 ms — draw-call averages
+identical, frame-time movement within noise.)
 
 Reading these numbers correctly:
 
@@ -79,7 +83,7 @@ rendered there — the engine ignored it, with a warning).
 |---|---|---|
 | Real low-end Android phone, all 3 renderers, sustained 10–15 min | **NOT RUN** — no physical device in this environment; an x86_64 emulator (Android 15, SwiftShader) was used only to install/launch-smoke the APK (see audit A2) | Operator-run protocol in `docs/audits/M2_PLATFORM_QUALIFICATION.md` §C3 with the CI-produced APK |
 | Real iGPU PC (native Windows/Linux), all 3 renderers, sustained | **NOT RUN** — only llvmpipe software rendering available here | Same protocol on an identified integrated GPU |
-| Terrain3D candidate under each renderer | **NOT RUN** — spike fixture not built (see audit D) | S2 fixture on the same devices if S2 is resumed |
+| Terrain3D candidate under each renderer | **Fixture executed on desktop (re-run, see audit D2):** PASS headless + Compatibility; Forward+/Mobile Vulkan segfault on llvmpipe (real-GPU confirmation outstanding). **On-device rows NOT RUN** — no Android device / real GPU in this environment | S2 fixture on real GPUs + the designated Android phone if S2 is resumed |
 
 ## Decision inputs carried forward (not decisions)
 

@@ -282,8 +282,12 @@ tile-local floats; quality tiers preset-independent simulation-wise.
 **Recommendations from the Ticket-004 OSS landscape** (not decisions; each
 needs its spike/gate in `OSS_INTEGRATION_ROADMAP.md`): adopt GDAL/PROJ as
 pinned offline pipeline tools and GUT (Godot-4.7 line) as dev-only tests;
-defer Terrain3D behind an M2 Godot-4.7/Android-device spike (custom
-heightfield tiles are the fallback for the same terrain-height interface);
+defer Terrain3D behind an M2 Godot-4.7/Android-device spike — the spike
+has since run its desktop fixture (collision/height/drive-over PASS
+headless + Compatibility; Forward+/Mobile Vulkan segfault on llvmpipe
+at the pinned build, real-GPU status open; see M2 audit §D) and remains
+**deferred, not adopted** (custom heightfield tiles are the fallback
+for the same terrain-height interface);
 defer any Traffic Sim core extraction behind a written licence, a
 left-hand-traffic parameterisation spike, and an Android build probe
 (upstream currently embeds right-hand conventions and ships no root licence);

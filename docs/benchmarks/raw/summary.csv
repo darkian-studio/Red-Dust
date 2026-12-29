@@ -1,4 +1,4 @@
 file,actual_renderer_cli,rendering_device,software_rendering,samples,avg_frame_ms,p95_frame_ms,fps_avg,draw_calls_avg,static_mem_bytes_avg,texture_mem_bytes_avg,quality_preset,evidence_class
-llvmpipe-forward-plus-medium.json,forward_plus,"llvmpipe (LLVM 22.1.2, 256 bits)",true,22,133.97,142.60,7.46,635.8,76246963,215173888,medium,llvmpipe-software-smoke-not-device-evidence
-llvmpipe-mobile-medium.json,mobile,"llvmpipe (LLVM 22.1.2, 256 bits)",true,22,132.59,148.27,7.54,366.7,70873321,138485504,medium,llvmpipe-software-smoke-not-device-evidence
-llvmpipe-compatibility-medium.json,gl_compatibility,unavailable,unknown,22,133.70,146.83,7.48,718.3,58427356,51670613,medium,llvmpipe-software-smoke-not-device-evidence
+llvmpipe-forward-plus-medium.json,forward_plus,"llvmpipe (LLVM 22.1.2, 256 bits)",true,22,133.12,143.87,7.51,635.8,76249966,215173888,medium,llvmpipe-software-smoke-not-device-evidence
+llvmpipe-mobile-medium.json,mobile,"llvmpipe (LLVM 22.1.2, 256 bits)",true,22,132.97,144.87,7.52,366.7,70875578,138485504,medium,llvmpipe-software-smoke-not-device-evidence
+llvmpipe-compatibility-medium.json,gl_compatibility,"unavailable",unknown,22,133.41,144.51,7.50,718.3,58430204,51670613,medium,llvmpipe-software-smoke-not-device-evidence
