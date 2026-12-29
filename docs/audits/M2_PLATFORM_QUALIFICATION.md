@@ -34,8 +34,7 @@ locally*, *hosted CI*, *export produced*, *export booted*,
   the Terrain3D D2 fixture executed (§D — headless + Compatibility PASS,
   Vulkan segfault, new caveats), Traffic Sim licence/handedness
   re-verified at the pin (§E), and the llvmpipe benchmark rows
-  regenerated (§B3/matrix). No prior verdict changed; M1/M2 completion
-  status is unchanged.
+  regenerated (§B3/matrix). Post-publication reconciliation below closes M1; M2 remains open.
 
 ## 0. Headline outcome
 
@@ -491,7 +490,7 @@ the Ticket 005 re-run at `f99a9018…`: same sites, same wording):
 
 | Gate | Required evidence | Exact evidence produced | Environment/device | Result | Reason / next action |
 |---|---|---|---|---|---|
-| A1 hosted CI green | Hosted `validate.yml` green incl. negative test + artifacts | Steps executed locally step-for-step (§8); workflow triggers on push/PR/dispatch | Local VM only; **no hosted run observed** | **BLOCKED** | Publish, then observe the first hosted run (push/PR/`workflow_dispatch`) |
+| A1 hosted CI green | Hosted `validate.yml` green incl. negative test + artifacts | Hosted run 52565899234: validation job 162644948786 and exports job 162644948231 both succeeded; all listed steps completed | darkian-kestrel/Red-Dust Actions mirror | **PASS** | Closed; retain mirror/canonical publication workflow |
 | A2 desktop release export + DevCapture gate | Real release export booted, harness inert | Linux release export produced; Xvfb boot log: scene loaded, `DevCapture: disabled in release`, `--walk` ran no test (timeout-kill) | Local VM, llvmpipe (boot smoke only) | **PASS** (local) | Hosted `exports` job re-proves it on A1 |
 | A2 Android export installed + launched | APK installs and launches on emulator/device | Debug-signed arm64 APK produced + `apksigner`-verified; installed on Android 15 x86_64 emulator, launched, resumed, main loop started; **presentation failed** (`VkResult error 5`, 7 frames, black screenshots). Re-run: prescribed `-gpu swiftshader` retry (3 attempts) — install/launch/process-alive reproduced, but 1–3 present errors per launch, 4–8 frames total, screenshots show only system dialogs/ANR over black; one attempt SIGKILLed under CPU contention (environment, `exit-info` status 9) | Emulator (SwiftShader, arm64 translation) — smoke only | **BLOCKED** | Physical device (or proven emulator GPU path); black-screen launch is not a pass |
 | A3 GUT pinned/green/excluded | Pinned commit, tests green, absent from release | Pin `aeb5d4f3…` v9.7.1 MIT vendored; 10 tests/75 asserts green exit 0 locally (exit 1 verified on failure); 0 GUT/test strings in release PCK | Local headless Godot 4.7 | **PASS** (local) | Hosted confirmation rides on A1 |
@@ -563,17 +562,19 @@ run 52565899234 (both jobs successful); see §0 and §1/A1.
 
 ## 9. Next recommended mega-ticket
 
-**"M2 physical-device completion" (operator-assisted):** designate the
-minimum-class Android phone and the iGPU PC, run the §10 protocol with
-the CI APK, and record the renderer/minimum-device decision. This is the
-only evidence that can close B3/C/F; M3 (geo pipeline) should not lock
-runtime terrain/renderer assumptions before it, per the ticket rule.
-Parallel owner actions: send the Traffic Sim licence enquiry (E),
-observe the first hosted `validate.yml` run (A1), and — on any real-GPU
-machine — re-run the §D fixture under Forward+/Mobile Vulkan to confirm
-or refute the llvmpipe segfault (if confirmed there, Terrain3D becomes
-REJECT and/or an upstream bug report is filed) — none needs new Red
-Dust code.
+**Ticket 006 — Harare Geographic World Pipeline v1** is now the next
+Red Dust implementation ticket. It builds a reproducible, licensed,
+engine-independent geographic pipeline and a real Harare slice with
+roads, a left-hand directed lane graph, building footprints, elevation
+data, validation and a Godot debug viewer. It must not select a final
+renderer, minimum device class or Terrain3D dependency. See
+[tickets/006-harare-geographic-world-pipeline.md](../../tickets/006-harare-geographic-world-pipeline.md).
+
+M2 physical-device completion remains a parallel owner/operator task:
+run the §10 protocol on designated Android and iGPU-PC hardware, record
+the renderer/minimum-device decision, and complete the touch flow. Retain
+the separate real-GPU Terrain3D fixture check and old Traffic Sim licence
+enquiry as independent follow-ups; neither blocks Ticket 006.
 
 ## 10. Operator protocol to close B3/C (exact steps)
 
