@@ -4,6 +4,12 @@ Status: **proposal derived from `docs/audits/BASELINE_AUDIT.md` (Ticket 001).**
 Nothing here is implemented yet; this document defines the boundaries the
 next tickets build toward. Verdict it implements: *retain (Godot 4.7 codebase
 and scaffolding) with targeted changes; replace the procedural-grid world.*
+Ticket 004 added an evidence layer ([`audits/OSS_LANDSCAPE.md`](audits/OSS_LANDSCAPE.md),
+[`OSS_ADOPTION_ARCHITECTURE.md`](OSS_ADOPTION_ARCHITECTURE.md),
+[`OSS_INTEGRATION_ROADMAP.md`](OSS_INTEGRATION_ROADMAP.md)): §6 below separates
+**confirmed decisions** (from the audit/roadmap) from **audit recommendations**
+(candidate verdicts). No candidate below is an architectural dependency until
+its named spike passes; unresolved choices stay deferred in §5.
 
 ## 1. Principles
 
@@ -220,7 +226,28 @@ and scaffolding) with targeted changes; replace the procedural-grid world.*
 | Geo/DEM source selection & licence text | M3 | written per-source provenance |
 | Day/night & helicopter in first release | M6/M7 | scope decision with playable slice evidence |
 
-## 6. Non-goals of this proposal
+## 6. Confirmed decisions vs Ticket-004 audit recommendations
+
+**Confirmed** (audit/roadmap decisions this proposal implements): Godot 4.7
+retained; PC+Android one codebase; grid world/traffic/peds replaced by a
+data-driven Harare world; left-hand traffic mandatory; metre truth with
+tile-local floats; quality tiers preset-independent simulation-wise.
+
+**Recommendations from the Ticket-004 OSS landscape** (not decisions; each
+needs its spike/gate in `OSS_INTEGRATION_ROADMAP.md`): adopt GDAL/PROJ as
+pinned offline pipeline tools and GUT (Godot-4.7 line) as dev-only tests;
+defer Terrain3D behind an M2 Godot-4.7/Android-device spike (custom
+heightfield tiles are the fallback for the same terrain-height interface);
+defer any Traffic Sim core extraction behind a written licence, a
+left-hand-traffic parameterisation spike, and an Android build probe
+(upstream currently embeds right-hand conventions and ships no root licence);
+treat Godot Road Generator, if used at all, only as a downstream geometry
+stage fed by the authoritative lane graph — never as the road source of
+truth; reject Godotiles runtime streaming and the HTerrain plugin for the
+shipped game. If Traffic Sim's licence gate fails, traffic/pedestrian agents
+for M4 are custom implementations behind the same simulation-tick adapter.
+
+## 7. Non-goals of this proposal
 
 No engine migration, no Harare content, no facade art, no mission design,
 and no performance numbers are asserted here. Numerical budgets (triangles,

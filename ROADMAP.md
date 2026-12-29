@@ -11,6 +11,22 @@ verified at runtime on Godot 4.7 — see
 Strand tags: **[Foundation]** engineering · **[World]** Harare construction ·
 **[Visual]** quality/art · **[Gameplay]** systems · **[Platform]** readiness.
 
+**Open-source adoption policy (Ticket 004).** Red Dust reuses proven
+open-source systems behind Red Dust-owned contracts (lane graph, tile
+packages, simulation tick, terrain height access) instead of building
+everything from scratch — but nothing is a dependency until it passes its
+gate. Current recommendations: GDAL/PROJ as pinned **offline** pipeline tools
+(M3) and GUT as dev-only tests (M1 line) are adoption candidates; Terrain3D,
+Godot Road Generator (geometry stage only, never road truth) and a Traffic
+Sim core extraction are **deferred behind named spikes** (licence, Godot 4.7 +
+Android/arm64 builds, left-hand-traffic parameterisation, M2 device
+measurements); Godotiles (runtime) and the HTerrain plugin are rejected for
+the shipped game. Evidence, verdicts and pinned SHAs:
+[`docs/audits/OSS_LANDSCAPE.md`](docs/audits/OSS_LANDSCAPE.md); contracts and
+pinning/fork policy: [`docs/OSS_ADOPTION_ARCHITECTURE.md`](docs/OSS_ADOPTION_ARCHITECTURE.md);
+sequencing, gates and ranked mega-tickets: [`docs/OSS_INTEGRATION_ROADMAP.md`](docs/OSS_INTEGRATION_ROADMAP.md).
+This policy changes no milestone acceptance criteria below.
+
 **Definition of "first meaningful Red Dust playable release"** (end of M8):
 a PC + Android build in which a player can spawn in a recognisable Harare
 slice, walk, enter and drive vehicles on left-hand traffic among
