@@ -1,0 +1,1354 @@
+[0m
+> build · muse-ember-1.1-free
+Auditing the OpenCity baseline for Red Dust — inventorying every tracked file and verifying headless operation before writing the qualification verdict.
+[0m→ [0mRead . 
+> build · muse-ember-1.1-free
+[0m→ [0mRead README.md 
+[0m→ [0mRead CREDITS.md 
+[0m→ [0mRead LICENSE 
+[0m→ [0mRead project.godot 
+[0m→ [0mRead tickets/001-baseline-audit.md 
+[0m→ [0mRead .gitignore 
+> build · muse-ember-1.1-free
+[0m$ [0mgit ls-files; echo "---STATUS---"; git status --short; echo "---LOG---"; git log --oneline -20; echo "---REMOTE---"; git remote -v; echo "---BRANCH---"; git branch -a; ls -la; cat opencode.jsonc 2>/dev/null; ls -R .github build-logs screenshots assets scenes scripts shaders tickets 2>/dev/null | head -n 300; which godot godot4 Godot 2>&1; godot --version 2>&1; godot4 --version 2>&1; ls /usr/local/bin/*godot* /opt/*godot* 2>&1; find / -maxdepth 4 -iname "*godot*" 2>/dev/null | head -20
+.github/workflows/opencode.yml
+.gitignore
+CREDITS.md
+LICENSE
+README.md
+assets/characters/LICENSE-Quaternius-UAL.txt
+assets/characters/UAL1_Standard.glb
+assets/characters/UAL1_Standard.glb.import
+project.godot
+scenes/car.tscn
+scenes/player.tscn
+scenes/truck.tscn
+scenes/world.tscn
+screenshots/boosting.png
+screenshots/boosting.png.import
+screenshots/boot.png
+screenshots/boot.png.import
+screenshots/drive.png
+screenshots/drive.png.import
+screenshots/driving.png
+screenshots/driving.png.import
+screenshots/fly.png
+screenshots/fly.png.import
+screenshots/walk.png
+screenshots/walk.png.import
+scripts/car.gd
+scripts/car.gd.uid
+scripts/chase_camera.gd
+scripts/chase_camera.gd.uid
+scripts/city.gd
+scripts/city.gd.uid
+scripts/dev_capture.gd
+scripts/dev_capture.gd.uid
+scripts/follow_camera.gd
+scripts/follow_camera.gd.uid
+scripts/game.gd
+scripts/game.gd.uid
+scripts/heli.gd
+scripts/heli.gd.uid
+scripts/hud.gd
+scripts/hud.gd.uid
+scripts/parked_cars.gd
+scripts/parked_cars.gd.uid
+scripts/ped.gd
+scripts/ped.gd.uid
+scripts/peds.gd
+scripts/peds.gd.uid
+scripts/player.gd
+scripts/player.gd.uid
+scripts/props.gd
+scripts/props.gd.uid
+scripts/tools/list_anims.gd
+scripts/tools/list_anims.gd.uid
+scripts/tools/list_mats.gd
+scripts/tools/list_mats.gd.uid
+scripts/traffic.gd
+scripts/traffic.gd.uid
+scripts/traffic_car.gd
+scripts/traffic_car.gd.uid
+shaders/building.gdshader
+shaders/building.gdshader.uid
+shaders/ground.gdshader
+shaders/ground.gdshader.uid
+tickets/001-baseline-audit.md
+---STATUS---
+?? build-logs/
+?? opencode.jsonc
+---LOG---
+f12d9f3 docs: add initial Red Dust baseline audit ticket
+---REMOTE---
+origin	https://github.com/darkian-kestrel/Red-Dust (fetch)
+origin	https://github.com/darkian-kestrel/Red-Dust (push)
+---BRANCH---
+* main
+  remotes/origin/main
+total 72
+drwxr-xr-x 11 runner runner 4096 Dec 29 10:21 .
+drwxr-xr-x  3 runner runner 4096 Dec 29 10:21 ..
+drwxr-xr-x  7 runner runner 4096 Dec 29 10:21 .git
+drwxr-xr-x  3 runner runner 4096 Dec 29 10:21 .github
+-rw-r--r--  1 runner runner  344 Dec 29 10:21 .gitignore
+-rw-r--r--  1 runner runner 1275 Dec 29 10:21 CREDITS.md
+-rw-r--r--  1 runner runner 1075 Dec 29 10:21 LICENSE
+-rw-r--r--  1 runner runner 4963 Dec 29 10:21 README.md
+drwxr-xr-x  3 runner runner 4096 Dec 29 10:21 assets
+drwxr-xr-x  2 runner runner 4096 Dec 29 10:21 build-logs
+-rw-r--r--  1 runner runner   73 Dec 29 10:21 opencode.jsonc
+-rw-r--r--  1 runner runner  550 Dec 29 10:21 project.godot
+drwxr-xr-x  2 runner runner 4096 Dec 29 10:21 scenes
+drwxr-xr-x  2 runner runner 4096 Dec 29 10:21 screenshots
+drwxr-xr-x  3 runner runner 4096 Dec 29 10:21 scripts
+drwxr-xr-x  2 runner runner 4096 Dec 29 10:21 shaders
+drwxr-xr-x  2 runner runner 4096 Dec 29 10:21 tickets
+{
+  "$schema": "https://opencode.ai/config.json",
+  "websearch": false
+}
+.github:
+workflows
+
+.github/workflows:
+opencode.yml
+
+assets:
+characters
+
+assets/characters:
+LICENSE-Quaternius-UAL.txt
+UAL1_Standard.glb
+UAL1_Standard.glb.import
+
+build-logs:
+opencode.log
+
+scenes:
+car.tscn
+player.tscn
+truck.tscn
+world.tscn
+
+screenshots:
+boosting.png
+boosting.png.import
+boot.png
+boot.png.import
+drive.png
+drive.png.import
+driving.png
+driving.png.import
+fly.png
+fly.png.import
+walk.png
+walk.png.import
+
+scripts:
+car.gd
+car.gd.uid
+chase_camera.gd
+chase_camera.gd.uid
+city.gd
+city.gd.uid
+dev_capture.gd
+dev_capture.gd.uid
+follow_camera.gd
+follow_camera.gd.uid
+game.gd
+game.gd.uid
+heli.gd
+heli.gd.uid
+hud.gd
+hud.gd.uid
+parked_cars.gd
+parked_cars.gd.uid
+ped.gd
+ped.gd.uid
+peds.gd
+peds.gd.uid
+player.gd
+player.gd.uid
+props.gd
+props.gd.uid
+tools
+traffic.gd
+traffic.gd.uid
+traffic_car.gd
+traffic_car.gd.uid
+
+scripts/tools:
+list_anims.gd
+list_anims.gd.uid
+list_mats.gd
+list_mats.gd.uid
+
+shaders:
+building.gdshader
+building.gdshader.uid
+ground.gdshader
+ground.gdshader.uid
+
+tickets:
+001-baseline-audit.md
+/bin/bash: line 1: godot: command not found
+/bin/bash: line 1: godot4: command not found
+ls: cannot access '/usr/local/bin/*godot*': No such file or directory
+ls: cannot access '/opt/*godot*': No such file or directory
+> build · muse-ember-1.1-free
+[0m$ [0mgit log --all --oneline --graph --decorate; echo ---; git show --stat HEAD | head -n 120; echo ---sizes; du -h assets/characters/UAL1_Standard.glb screenshots/* scenes/* scripts/*.gd shaders/*; echo ---wc; wc -l scripts/*.gd scripts/tools/*.gd shaders/*.gdshader scenes/*.tscn; echo ---licensefile; cat assets/characters/LICENSE-Quaternius-UAL.txt; echo ---import; cat assets/characters/UAL1_Standard.glb.import; echo ---github; cat .github/workflows/opencode.yml; echo ---buildlog; cat build-logs/opencode.log 2>/dev/null | head -n 100; uname -a; python3 --version; ls screenshots/*.png.import | head; cat screenshots/walk.png.import
+* f12d9f3 (grafted, HEAD -> main, origin/main) docs: add initial Red Dust baseline audit ticket
+---
+commit f12d9f312a6709ecc188b97dd1718973c26460e1
+Author: Darkian Studio <darkian.studio@gmail.com>
+Date:   Tue Dec 29 12:15:03 2026 +0200
+
+    docs: add initial Red Dust baseline audit ticket
+
+ .github/workflows/opencode.yml               | 151 ++++++++++++++++++++++++
+ .gitignore                                   |  30 +++++
+ CREDITS.md                                   |  25 ++++
+ LICENSE                                      |  21 ++++
+ README.md                                    | 118 +++++++++++++++++++
+ assets/characters/LICENSE-Quaternius-UAL.txt |  12 ++
+ assets/characters/UAL1_Standard.glb          | Bin 0 -> 7618436 bytes
+ assets/characters/UAL1_Standard.glb.import   |  45 ++++++++
+ project.godot                                |  28 +++++
+ scenes/car.tscn                              | 162 ++++++++++++++++++++++++++
+ scenes/player.tscn                           |  17 +++
+ scenes/truck.tscn                            | 148 ++++++++++++++++++++++++
+ scenes/world.tscn                            | 117 +++++++++++++++++++
+ screenshots/boosting.png                     | Bin 0 -> 519613 bytes
+ screenshots/boosting.png.import              |  40 +++++++
+ screenshots/boot.png                         | Bin 0 -> 117221 bytes
+ screenshots/boot.png.import                  |  40 +++++++
+ screenshots/drive.png                        | Bin 0 -> 234412 bytes
+ screenshots/drive.png.import                 |  40 +++++++
+ screenshots/driving.png                      | Bin 0 -> 962651 bytes
+ screenshots/driving.png.import               |  40 +++++++
+ screenshots/fly.png                          | Bin 0 -> 294138 bytes
+ screenshots/fly.png.import                   |  40 +++++++
+ screenshots/walk.png                         | Bin 0 -> 204760 bytes
+ screenshots/walk.png.import                  |  40 +++++++
+ scripts/car.gd                               | 139 ++++++++++++++++++++++
+ scripts/car.gd.uid                           |   1 +
+ scripts/chase_camera.gd                      |  35 ++++++
+ scripts/chase_camera.gd.uid                  |   1 +
+ scripts/city.gd                              | 164 ++++++++++++++++++++++++++
+ scripts/city.gd.uid                          |   1 +
+ scripts/dev_capture.gd                       | 125 ++++++++++++++++++++
+ scripts/dev_capture.gd.uid                   |   1 +
+ scripts/follow_camera.gd                     |  82 +++++++++++++
+ scripts/follow_camera.gd.uid                 |   1 +
+ scripts/game.gd                              |  81 +++++++++++++
+ scripts/game.gd.uid                          |   1 +
+ scripts/heli.gd                              | 163 ++++++++++++++++++++++++++
+ scripts/heli.gd.uid                          |   1 +
+ scripts/hud.gd                               |  35 ++++++
+ scripts/hud.gd.uid                           |   1 +
+ scripts/parked_cars.gd                       |  87 ++++++++++++++
+ scripts/parked_cars.gd.uid                   |   1 +
+ scripts/ped.gd                               | 118 +++++++++++++++++++
+ scripts/ped.gd.uid                           |   1 +
+ scripts/peds.gd                              |  65 +++++++++++
+ scripts/peds.gd.uid                          |   1 +
+ scripts/player.gd                            | 151 ++++++++++++++++++++++++
+ scripts/player.gd.uid                        |   1 +
+ scripts/props.gd                             | 109 +++++++++++++++++
+ scripts/props.gd.uid                         |   1 +
+ scripts/tools/list_anims.gd                  |  29 +++++
+ scripts/tools/list_anims.gd.uid              |   1 +
+ scripts/tools/list_mats.gd                   |  19 +++
+ scripts/tools/list_mats.gd.uid               |   1 +
+ scripts/traffic.gd                           | 108 +++++++++++++++++
+ scripts/traffic.gd.uid                       |   1 +
+ scripts/traffic_car.gd                       | 155 +++++++++++++++++++++++++
+ scripts/traffic_car.gd.uid                   |   1 +
+ shaders/building.gdshader                    |  69 +++++++++++
+ shaders/building.gdshader.uid                |   1 +
+ shaders/ground.gdshader                      |  55 +++++++++
+ shaders/ground.gdshader.uid                  |   1 +
+ tickets/001-baseline-audit.md                | 167 +++++++++++++++++++++++++++
+ 64 files changed, 3089 insertions(+)
+---sizes
+7.3M	assets/characters/UAL1_Standard.glb
+508K	screenshots/boosting.png
+4.0K	screenshots/boosting.png.import
+116K	screenshots/boot.png
+4.0K	screenshots/boot.png.import
+232K	screenshots/drive.png
+4.0K	screenshots/drive.png.import
+944K	screenshots/driving.png
+4.0K	screenshots/driving.png.import
+288K	screenshots/fly.png
+4.0K	screenshots/fly.png.import
+200K	screenshots/walk.png
+4.0K	screenshots/walk.png.import
+8.0K	scenes/car.tscn
+4.0K	scenes/player.tscn
+8.0K	scenes/truck.tscn
+8.0K	scenes/world.tscn
+8.0K	scripts/car.gd
+4.0K	scripts/chase_camera.gd
+8.0K	scripts/city.gd
+4.0K	scripts/dev_capture.gd
+4.0K	scripts/follow_camera.gd
+4.0K	scripts/game.gd
+8.0K	scripts/heli.gd
+4.0K	scripts/hud.gd
+4.0K	scripts/parked_cars.gd
+4.0K	scripts/ped.gd
+4.0K	scripts/peds.gd
+8.0K	scripts/player.gd
+4.0K	scripts/props.gd
+4.0K	scripts/traffic.gd
+8.0K	scripts/traffic_car.gd
+4.0K	shaders/building.gdshader
+4.0K	shaders/building.gdshader.uid
+4.0K	shaders/ground.gdshader
+4.0K	shaders/ground.gdshader.uid
+---wc
+  139 scripts/car.gd
+   35 scripts/chase_camera.gd
+  164 scripts/city.gd
+  125 scripts/dev_capture.gd
+   82 scripts/follow_camera.gd
+   81 scripts/game.gd
+  163 scripts/heli.gd
+   35 scripts/hud.gd
+   87 scripts/parked_cars.gd
+  118 scripts/ped.gd
+   65 scripts/peds.gd
+  151 scripts/player.gd
+  109 scripts/props.gd
+  108 scripts/traffic.gd
+  155 scripts/traffic_car.gd
+   29 scripts/tools/list_anims.gd
+   19 scripts/tools/list_mats.gd
+   69 shaders/building.gdshader
+   55 shaders/ground.gdshader
+  162 scenes/car.tscn
+   17 scenes/player.tscn
+  148 scenes/truck.tscn
+  117 scenes/world.tscn
+ 2233 total
+---licensefile
+-------------------------------------------------------
+License:
+CC0 1.0 Universal (CC0 1.0) 
+Public Domain Dedication
+https://creativecommons.org/publicdomain/zero/1.0/
+
+------------------------------------------------------
+Models by @Quaternius
+Consider supporting me on Patreon!
+
+https://www.patreon.com/quaternius
+
+---import
+[remap]
+
+importer="scene"
+importer_version=1
+type="PackedScene"
+uid="uid://d3ca6dlryl3gm"
+path="res://.godot/imported/UAL1_Standard.glb-3ba1178b07f3378e3936defc37cf429e.scn"
+
+[deps]
+
+source_file="res://assets/characters/UAL1_Standard.glb"
+dest_files=["res://.godot/imported/UAL1_Standard.glb-3ba1178b07f3378e3936defc37cf429e.scn"]
+
+[params]
+
+nodes/root_type=""
+nodes/root_name=""
+nodes/root_script=null
+mesh_library/use_node_names_as_mesh_names=false
+array_mesh/deduplicate_surfaces=true
+nodes/apply_root_scale=true
+nodes/root_scale=1.0
+nodes/import_as_skeleton_bones=false
+nodes/use_name_suffixes=true
+nodes/use_node_type_suffixes=true
+meshes/ensure_tangents=true
+meshes/generate_lods=true
+meshes/create_shadow_meshes=true
+meshes/light_baking=1
+meshes/lightmap_texel_size=0.2
+meshes/force_disable_compression=false
+skins/use_named_skins=true
+animation/import=true
+animation/fps=30
+animation/trimming=false
+animation/remove_immutable_tracks=true
+animation/import_rest_as_RESET=false
+import_script/path=""
+materials/extract=0
+materials/extract_format=0
+materials/extract_path=""
+_subresources={}
+gltf/naming_version=2
+gltf/embedded_image_handling=1
+gltf/texture_map_mode=1
+---github
+name: OpenCode Ticket Runner
+
+on:
+  workflow_dispatch:
+    inputs:
+      ticket:
+        description: Repository-relative Markdown ticket to execute
+        required: true
+        default: tickets/001-baseline-audit.md
+        type: string
+      model:
+        description: OpenCode model identifier (provider/model)
+        required: true
+        default: opencode/muse-ember-1.1-free
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: opencode-ticket-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  execute-ticket:
+    name: Execute repository ticket
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Validate ticket
+        id: ticket
+        shell: bash
+        env:
+          TICKET_PATH: ${{ inputs.ticket }}
+        run: |
+          set -euo pipefail
+          if [[ "$TICKET_PATH" = /* || "$TICKET_PATH" == *".."* || "$TICKET_PATH" != *.md ]]; then
+            echo "::error::Ticket must be a repository-relative Markdown path without parent traversal."
+            exit 1
+          fi
+          if [[ ! -f "$TICKET_PATH" ]]; then
+            echo "::error::Ticket not found: $TICKET_PATH"
+            exit 1
+          fi
+          if [[ ! -s "$TICKET_PATH" ]]; then
+            echo "::error::Ticket is empty: $TICKET_PATH"
+            exit 1
+          fi
+          echo "path=$TICKET_PATH" >> "$GITHUB_OUTPUT"
+          echo "Executing ticket: $TICKET_PATH"
+
+      - name: Install OpenCode CLI
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl -fsSL https://opencode.ai/v2/install | bash
+          echo "$HOME/.opencode/bin" >> "$GITHUB_PATH"
+          "$HOME/.opencode/bin/opencode" --version
+
+      - name: Disable web research for headless execution
+        shell: bash
+        run: |
+          cat > opencode.jsonc <<'EOF'
+          {
+            "$schema": "https://opencode.ai/config.json",
+            "websearch": false
+          }
+          EOF
+
+      - name: Execute ticket with OpenCode
+        shell: bash
+        env:
+          MODEL: ${{ inputs.model }}
+          TICKET_PATH: ${{ steps.ticket.outputs.path }}
+        run: |
+          set -euo pipefail
+          mkdir -p build-logs
+          {
+            cat <<'PROMPT'
+          You are the autonomous engineering agent executing one explicitly selected repository ticket.
+
+          Read AGENTS.md if present, README.md, the relevant project documentation, and the complete ticket supplied below before acting. Inspect the repository sufficiently to understand existing architecture and conventions. The ticket is the task authority; do not invent extra scope or silently replace its requirements.
+
+          HEADLESS EXECUTION RULES
+          - This is non-interactive CI. Do not use web search, web fetch, browser tools, external research tools, or attempt to enable them.
+          - Do not ask the user questions or wait for interactive approval. Make conservative, reversible decisions and document genuine blockers.
+          - Do not invent facts, test results, dependencies, licences, source provenance or capabilities.
+          - Do not weaken, delete or bypass tests to obtain a passing result.
+          - Do not make unrelated changes, rewrite project history, or change repository remotes.
+          - Do not commit or push. The workflow handles publication after the agent exits successfully.
+          - Preserve existing functionality unless the ticket explicitly authorizes changing it.
+          - If the ticket is an audit, perform an audit: do not implement proposed changes unless explicitly requested.
+          - If a requirement cannot be verified in this environment, state exactly what is missing and how it should be verified. Never report an unrun check as passed.
+
+          EXECUTION
+          1. Read the entire ticket and identify its deliverables and acceptance criteria.
+          2. Inspect the relevant source and documentation before editing.
+          3. Execute the ticket in dependency order.
+          4. Run every applicable verification command required by the ticket and existing project documentation.
+          5. Review the complete diff for correctness, accidental scope expansion, generated files, secrets and unsupported claims.
+          6. Ensure the ticket's requested report/documentation is present in the repository.
+          7. Finish with a concise report listing changes, checks actually run and their results, unresolved blockers, and the exact files changed.
+
+          TICKET CONTENT FOLLOWS.
+          PROMPT
+            printf '\n--- BEGIN TICKET: %s ---\n' "$TICKET_PATH"
+            cat "$TICKET_PATH"
+            printf '\n--- END TICKET ---\n'
+          } > /tmp/opencode-ticket-prompt.txt
+
+          opencode run --standalone --auto --model "$MODEL" "$(cat /tmp/opencode-ticket-prompt.txt)" 2>&1 | tee build-logs/opencode.log
+
+      - name: Check patch formatting
+        if: success()
+        run: git diff --check
+
+      - name: Remove temporary OpenCode configuration
+        if: always()
+        run: rm -f opencode.jsonc
+
+      - name: Upload execution log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: opencode-ticket-log
+          path: build-logs/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Commit agent changes
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TICKET_PATH: ${{ steps.ticket.outputs.path }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ -z "$(git status --porcelain)" ]]; then
+            echo "No repository changes produced by ticket $TICKET_PATH."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "chore: execute ticket $(basename "$TICKET_PATH" .md)"
+          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push origin "HEAD:$GITHUB_REF_NAME"
+---buildlog
+[0m
+> build · muse-ember-1.1-free
+Auditing the OpenCity baseline for Red Dust — inventorying every tracked file and verifying headless operation before writing the qualification verdict.
+[0m→ [0mRead . 
+> build · muse-ember-1.1-free
+[0m→ [0mRead README.md 
+[0m→ [0mRead CREDITS.md 
+[0m→ [0mRead LICENSE 
+[0m→ [0mRead project.godot 
+[0m→ [0mRead tickets/001-baseline-audit.md 
+[0m→ [0mRead .gitignore 
+> build · muse-ember-1.1-free
+[0m$ [0mgit ls-files; echo "---STATUS---"; git status --short; echo "---LOG---"; git log --oneline -20; echo "---REMOTE---"; git remote -v; echo "---BRANCH---"; git branch -a; ls -la; cat opencode.jsonc 2>/dev/null; ls -R .github build-logs screenshots assets scenes scripts shaders tickets 2>/dev/null | head -n 300; which godot godot4 Godot 2>&1; godot --version 2>&1; godot4 --version 2>&1; ls /usr/local/bin/*godot* /opt/*godot* 2>&1; find / -maxdepth 4 -iname "*godot*" 2>/dev/null | head -20
+.github/workflows/opencode.yml
+.gitignore
+CREDITS.md
+LICENSE
+README.md
+assets/characters/LICENSE-Quaternius-UAL.txt
+assets/characters/UAL1_Standard.glb
+assets/characters/UAL1_Standard.glb.import
+project.godot
+scenes/car.tscn
+scenes/player.tscn
+scenes/truck.tscn
+scenes/world.tscn
+screenshots/boosting.png
+screenshots/boosting.png.import
+screenshots/boot.png
+screenshots/boot.png.import
+screenshots/drive.png
+screenshots/drive.png.import
+screenshots/driving.png
+screenshots/driving.png.import
+screenshots/fly.png
+screenshots/fly.png.import
+screenshots/walk.png
+screenshots/walk.png.import
+scripts/car.gd
+scripts/car.gd.uid
+scripts/chase_camera.gd
+scripts/chase_camera.gd.uid
+scripts/city.gd
+scripts/city.gd.uid
+scripts/dev_capture.gd
+scripts/dev_capture.gd.uid
+scripts/follow_camera.gd
+scripts/follow_camera.gd.uid
+scripts/game.gd
+scripts/game.gd.uid
+scripts/heli.gd
+scripts/heli.gd.uid
+scripts/hud.gd
+scripts/hud.gd.uid
+scripts/parked_cars.gd
+scripts/parked_cars.gd.uid
+scripts/ped.gd
+scripts/ped.gd.uid
+scripts/peds.gd
+scripts/peds.gd.uid
+scripts/player.gd
+scripts/player.gd.uid
+scripts/props.gd
+scripts/props.gd.uid
+scripts/tools/list_anims.gd
+scripts/tools/list_anims.gd.uid
+scripts/tools/list_mats.gd
+scripts/tools/list_mats.gd.uid
+scripts/traffic.gd
+scripts/traffic.gd.uid
+scripts/traffic_car.gd
+scripts/traffic_car.gd.uid
+shaders/building.gdshader
+shaders/building.gdshader.uid
+shaders/ground.gdshader
+shaders/ground.gdshader.uid
+tickets/001-baseline-audit.md
+---STATUS---
+?? build-logs/
+?? opencode.jsonc
+---LOG---
+f12d9f3 docs: add initial Red Dust baseline audit ticket
+---REMOTE---
+origin	https://github.com/darkian-kestrel/Red-Dust (fetch)
+origin	https://github.com/darkian-kestrel/Red-Dust (push)
+---BRANCH---
+* main
+  remotes/origin/main
+total 72
+drwxr-xr-x 11 runner runner 4096 Dec 29 10:21 .
+drwxr-xr-x  3 runner runner 4096 Dec 29 10:21 ..
+drwxr-xr-x  7 runner runner 4096 Dec 29 10:21 .git
+drwxr-xr-x  3 runner runner 4096 Dec 29 10:21 .github
+-rw-r--r--  1 runner runner  344 Dec 29 10:21 .gitignore
+-rw-r--r--  1 runner runner 1275 Dec 29 10:21 CREDITS.md
+-rw-r--r--  1 runner runner 1075 Dec 29 10:21 LICENSE
+-rw-r--r--  1 runner runner 4963 Dec 29 10:21 README.md
+drwxr-xr-x  3 runner runner 4096 Dec 29 10:21 assets
+drwxr-xr-x  2 runner runner 4096 Dec 29 10:21 build-logs
+-rw-r--r--  1 runner runner   73 Dec 29 10:21 opencode.jsonc
+Linux runnervmee2he 7.0.0-1024-azure #25-Ubuntu SMP PREEMPT Wed Dec  2 14:21:04 UTC 2026 x86_64 GNU/Linux
+Python 3.14.4
+screenshots/boosting.png.import
+screenshots/boot.png.import
+screenshots/drive.png.import
+screenshots/driving.png.import
+screenshots/fly.png.import
+screenshots/walk.png.import
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://du1ker2isiwdp"
+path="res://.godot/imported/walk.png-de685f98f7c78f03a9f4510766a1585e.ctex"
+metadata={
+"vram_texture": false
+}
+
+[deps]
+
+source_file="res://screenshots/walk.png"
+dest_files=["res://.godot/imported/walk.png-de685f98f7c78f03a9f4510766a1585e.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/uastc_level=0
+compress/rdo_quality_loss=0.0
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=false
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/channel_remap/red=0
+process/channel_remap/green=1
+process/channel_remap/blue=2
+process/channel_remap/alpha=3
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1
+> build · muse-ember-1.1-free
+[0m→ [0mRead scripts/city.gd 
+[0m→ [0mRead scripts/player.gd 
+[0m→ [0mRead scripts/car.gd 
+[0m→ [0mRead scripts/game.gd 
+[0m→ [0mRead scripts/dev_capture.gd 
+> build · muse-ember-1.1-free
+[0m→ [0mRead scripts/traffic.gd 
+[0m→ [0mRead scripts/peds.gd 
+[0m→ [0mRead scripts/ped.gd 
+[0m→ [0mRead scripts/traffic_car.gd 
+[0m→ [0mRead scripts/heli.gd 
+> build · muse-ember-1.1-free
+[0m→ [0mRead scripts/parked_cars.gd 
+[0m→ [0mRead scripts/props.gd 
+[0m→ [0mRead scripts/hud.gd 
+[0m→ [0mRead scripts/chase_camera.gd 
+[0m→ [0mRead scripts/follow_camera.gd 
+[0m→ [0mRead scripts/tools/list_anims.gd 
+[0m→ [0mRead scripts/tools/list_mats.gd 
+> build · muse-ember-1.1-free
+[0m→ [0mRead scenes/world.tscn 
+[0m→ [0mRead scenes/truck.tscn 
+[0m→ [0mRead scenes/car.tscn 
+[0m→ [0mRead scenes/player.tscn 
+[0m→ [0mRead shaders/building.gdshader 
+[0m→ [0mRead shaders/ground.gdshader 
+> build · muse-ember-1.1-free
+No Godot binary is available in this environment, and the single-commit history gives no upstream lineage. Now checking static evidence — GLB contents, renderer settings, and hardcoded grid coupling.
+[0m$ [0mpython3 - << 'PY'
+import json,struct,os,glob
+p="assets/characters/UAL1_Standard.glb"
+d=open(p,"rb").read()
+magic,ver,length=struct.unpack_from("<III",d,0)
+clen,ctype=struct.unpack_from("<II",d,12)
+j=json.loads(d[20:20+clen])
+print(f"GLB magic={magic:#x} ver={ver} len={length} filelen={len(d)} jsonlen={clen}")
+print("asset:",j.get("asset"))
+print("meshes",len(j.get("meshes",[])),"nodes",len(j.get("nodes",[])),"anims",len(j.get("animations",[])),"skins",len(j.get("skins",[])),"materials",len(j.get("materials",[])),"images",len(j.get("images",[])),"textures",len(j.get("textures",[])))
+print("anim names:",[a.get("name") for a in j.get("animations",[])][:50])
+print("materials:",[m.get("name") for m in j.get("materials",[])])
+# triangles estimate via accessors POSITION count? primitive indices
+tris=0
+for m in j.get("meshes",[]):
+ for pr in m.get("primitives",[]):
+  idx=pr.get("indices")
+  if idx is not None: tris+=j["accessors"][idx]["count"]//3
+  else: tris+=j["accessors"][pr["attributes"]["POSITION"]]["count"]//3
+print("approx tris (indexed):",tris)
+print("extensionsUsed",j.get("extensionsUsed"))
+for f in sorted(glob.glob("screenshots/*.png")):
+ b=open(f,"rb").read()
+ w,h=struct.unpack(">II",b[16:24]) if b[:8]==b'\x89PNG\r\n\x1a\n' else (None,None)
+ print(f, len(b), f"{w}x{h}")
+PY
+echo ---uids; cat scripts/*.uid shaders/*.uid scripts/tools/*.uid
+echo ---grep-input; grep -rn "Input\.\|KEY_\|InputEvent\|is_key_pressed\|get_actions\|InputMap" scripts/ project.godot
+echo ---grep-export-presets; ls -a; ls export_presets.cfg 2>&1; grep -rn "export\|android\|IOS\|mobile\|Forward\|Compatibility\|renderer" project.godot .gitignore README.md CREDITS.md
+echo ---grep-todo; grep -rn "TODO\|FIXME\|HACK\|XXX" scripts/ scenes/ shaders/ || true
+echo ---grep-groups; grep -rn "add_to_group\|get_nodes_in_group\|get_first_node_in_group\|\"vehicle\"\|\"game\"" scripts/
+echo ---no-audio-tests; ls -R | grep -i -E "test|audio|\.wav|\.ogg|\.mp3|\.ttf|\.otf|export_presets|AGENTS" || echo "none found by name (except dev_capture/tools)"
+GLB magic=0x46546c67 ver=2 len=7618436 filelen=7618436 jsonlen=1868072
+asset: {'generator': 'Khronos glTF Blender I/O v4.5.48', 'version': '2.0'}
+meshes 1 nodes 67 anims 43 skins 1 materials 2 images 0 textures 0
+anim names: ['A_TPose', 'Crouch_Fwd_Loop', 'Crouch_Idle_Loop', 'Dance_Loop', 'Death01', 'Driving_Loop', 'Fixing_Kneeling', 'Hit_Chest', 'Hit_Head', 'Idle_Loop', 'Idle_Talking_Loop', 'Idle_Torch_Loop', 'Interact', 'Jog_Fwd_Loop', 'Jump_Land', 'Jump_Loop', 'Jump_Start', 'PickUp_Table', 'Pistol_Aim_Down', 'Pistol_Aim_Neutral', 'Pistol_Aim_Up', 'Pistol_Idle_Loop', 'Pistol_Reload', 'Pistol_Shoot', 'Punch_Cross', 'Punch_Jab', 'Push_Loop', 'Roll', 'Sitting_Enter', 'Sitting_Exit', 'Sitting_Idle_Loop', 'Sitting_Talking_Loop', 'Spell_Simple_Enter', 'Spell_Simple_Exit', 'Spell_Simple_Idle_Loop', 'Spell_Simple_Shoot', 'Sprint_Loop', 'Swim_Fwd_Loop', 'Swim_Idle_Loop', 'Sword_Attack', 'Sword_Idle', 'Walk_Formal_Loop', 'Walk_Loop']
+materials: ['M_Main', 'M_Joints']
+approx tris (indexed): 13744
+extensionsUsed None
+screenshots/boosting.png 519613 3024x1898
+screenshots/boot.png 117221 1280x720
+screenshots/drive.png 234412 1280x720
+screenshots/driving.png 962651 3024x1898
+screenshots/fly.png 294138 1280x720
+screenshots/walk.png 204760 1280x720
+---uids
+uid://bmek6sluetqyc
+uid://dgcqg317kub5d
+uid://bb5g6nw4b5hgg
+uid://b5mfc7tnipax5
+uid://lf0wgmj0o3ca
+uid://c7rk8h7mkaea5
+uid://cvxqbitujyxrq
+uid://b1poeer3r1fld
+uid://cin383u6j0tnp
+uid://bsu0uv3a57kvb
+uid://ccjkwdn8cfrlu
+uid://2rnb3u4vksjs
+uid://xqg0m35xfu
+uid://cnqcn1aib518p
+uid://pbjoxgvinsae
+uid://bhpf15ri8bd63
+uid://6074wgddqin0
+uid://ds1hky3d8m7qf
+uid://bjyw3ucyt18w2
+---grep-input
+scripts/follow_camera.gd:25:		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+scripts/follow_camera.gd:36:func _unhandled_input(event: InputEvent) -> void:
+scripts/follow_camera.gd:37:	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+scripts/follow_camera.gd:40:	elif event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+scripts/follow_camera.gd:42:		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+scripts/follow_camera.gd:43:	elif event is InputEventMouseButton and event.pressed:
+scripts/follow_camera.gd:44:		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+scripts/car.gd:67:	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+scripts/car.gd:69:	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+scripts/car.gd:73:	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+scripts/car.gd:75:	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+scripts/car.gd:79:	boosting = Input.is_key_pressed(KEY_SHIFT) and throttle > 0.0
+scripts/car.gd:91:	if Input.is_key_pressed(KEY_SPACE):
+scripts/car.gd:104:	if Input.is_key_pressed(KEY_R):
+scripts/dev_capture.gd:63:	_send_key(KEY_W, true)
+scripts/dev_capture.gd:65:		_send_key(KEY_SHIFT, true)
+scripts/dev_capture.gd:67:		_send_key(KEY_SPACE, true)
+scripts/dev_capture.gd:81:		_send_key(KEY_W, false)
+scripts/dev_capture.gd:82:		_send_key(KEY_SHIFT, false)
+scripts/dev_capture.gd:83:		_send_key(KEY_SPACE, false)
+scripts/dev_capture.gd:95:func _input(event: InputEvent) -> void:
+scripts/dev_capture.gd:96:	if event is InputEventKey and event.pressed and not event.echo:
+scripts/dev_capture.gd:97:		if event.keycode == KEY_F12:
+scripts/dev_capture.gd:121:	var ev := InputEventKey.new()
+scripts/dev_capture.gd:125:	Input.parse_input_event(ev)
+scripts/player.gd:56:	elif Input.is_key_pressed(KEY_SPACE):
+scripts/player.gd:60:	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+scripts/player.gd:62:	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+scripts/player.gd:64:	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+scripts/player.gd:66:	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+scripts/player.gd:70:	running = Input.is_key_pressed(KEY_SHIFT)
+scripts/player.gd:85:	if Input.is_key_pressed(KEY_F) and _punch_cooldown == 0.0:
+scripts/heli.gd:41:	if Input.is_key_pressed(KEY_SPACE):
+scripts/heli.gd:43:	if Input.is_key_pressed(KEY_SHIFT):
+scripts/heli.gd:47:	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+scripts/heli.gd:49:	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+scripts/heli.gd:53:	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+scripts/heli.gd:55:	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+scripts/game.gd:24:func _unhandled_input(event: InputEvent) -> void:
+scripts/game.gd:25:	if event is InputEventKey and event.pressed and not event.echo and event.keycode == KEY_E:
+---grep-export-presets
+.
+..
+.git
+.github
+.gitignore
+CREDITS.md
+LICENSE
+README.md
+assets
+build-logs
+opencode.jsonc
+project.godot
+scenes
+screenshots
+scripts
+shaders
+tickets
+ls: cannot access 'export_presets.cfg': No such file or directory
+project.godot:11:config/features=PackedStringArray("4.7", "Forward Plus")
+.gitignore:3:/android/
+.gitignore:7:export.cfg
+.gitignore:8:export_credentials.cfg
+.gitignore:17:# Build exports
+.gitignore:19:/export/
+.gitignore:20:/exports/
+---grep-todo
+---grep-groups
+scripts/props.gd:59:		body.add_to_group("ramp")  # traffic's brake ray ignores these
+scripts/chase_camera.gd:35:	_target = get_tree().get_first_node_in_group("player") as Node3D
+scripts/follow_camera.gd:21:	_game = get_tree().get_first_node_in_group("game")
+scripts/follow_camera.gd:79:		_game = get_tree().get_first_node_in_group("game")
+scripts/car.gd:48:	add_to_group("vehicle")
+scripts/hud.gd:12:	_game = get_tree().get_first_node_in_group("game")
+scripts/hud.gd:17:		_game = get_tree().get_first_node_in_group("game")
+scripts/dev_capture.gd:42:	var game := get_tree().get_first_node_in_group("game")
+scripts/dev_capture.gd:51:			for v in get_tree().get_nodes_in_group("vehicle"):
+scripts/traffic_car.gd:32:	for ramp in get_tree().get_nodes_in_group("ramp"):
+scripts/player.gd:25:	add_to_group("player")
+scripts/player.gd:121:	for ped in get_tree().get_nodes_in_group("ped"):
+scripts/heli.gd:27:	add_to_group("vehicle")
+scripts/ped.gd:20:	add_to_group("ped")
+scripts/ped.gd:70:		_game = get_tree().get_first_node_in_group("game")
+scripts/game.gd:12:## Any rigid body in the "vehicle" group with `active` + `get_speed_kmh()`:
+scripts/game.gd:18:	add_to_group("game")
+scripts/game.gd:20:	for vehicle in get_tree().get_nodes_in_group("vehicle"):
+scripts/game.gd:41:	for vehicle in get_tree().get_nodes_in_group("vehicle"):
+---no-audio-tests
+none found by name (except dev_capture/tools)
+> build · muse-ember-1.1-free
+[0m$ [0mgit rev-parse --is-shallow-repository; git rev-list --count HEAD; git cat-file -p HEAD | head -20; ls AGENTS.md 2>&1; echo "---godot attempts---"; godot --path . -- --shot; echo "exit:$?"; godot --headless --path . --script scripts/tools/list_anims.gd; echo "exit:$?"; godot --version; echo "exit:$?"; which python3; git diff --check; echo "diff-check-exit:$?"; python3 -c "
+# static sanity: referenced res:// paths exist
+import re,os
+refs=set()
+for f in ['project.godot']+__import__('glob').glob('scripts/**/*.gd',recursive=True)+__import__('glob').glob('scenes/*.tscn'):
+ t=open(f).read()
+ for m in re.findall(r'res://[^\"]+',t): refs.add((f,m.strip('\"')))
+for f,m in sorted(refs):
+ print(('OK ' if os.path.exists(m[6:]) else 'MISSING ')+f+' -> '+m)
+"
+true
+1
+tree 8a16498ba07796f5fee0af22b48c7b368aec17be
+parent cb0aca84b9f43cf8bdec7d3988f89b0ba5c41c55
+author Darkian Studio <darkian.studio@gmail.com> 1798539303 +0200
+committer Darkian Studio <darkian.studio@gmail.com> 1798539303 +0200
+
+docs: add initial Red Dust baseline audit ticketls: cannot access 'AGENTS.md': No such file or directory
+---godot attempts---
+/bin/bash: line 1: godot: command not found
+exit:127
+/bin/bash: line 1: godot: command not found
+exit:127
+/bin/bash: line 1: godot: command not found
+exit:127
+/usr/bin/python3
+diff-check-exit:0
+OK project.godot -> res://scenes/world.tscn
+OK project.godot -> res://scripts/dev_capture.gd
+OK scenes/car.tscn -> res://scripts/car.gd
+OK scenes/player.tscn -> res://assets/characters/UAL1_Standard.glb
+OK scenes/player.tscn -> res://scripts/player.gd
+OK scenes/truck.tscn -> res://scripts/car.gd
+OK scenes/world.tscn -> res://scenes/car.tscn
+OK scenes/world.tscn -> res://scenes/player.tscn
+OK scenes/world.tscn -> res://scripts/city.gd
+OK scenes/world.tscn -> res://scripts/follow_camera.gd
+OK scenes/world.tscn -> res://scripts/game.gd
+OK scenes/world.tscn -> res://scripts/hud.gd
+OK scenes/world.tscn -> res://scripts/parked_cars.gd
+OK scenes/world.tscn -> res://scripts/peds.gd
+OK scenes/world.tscn -> res://scripts/props.gd
+OK scenes/world.tscn -> res://scripts/traffic.gd
+OK scripts/city.gd -> res://shaders/building.gdshader
+OK scripts/city.gd -> res://shaders/ground.gdshader
+OK scripts/dev_capture.gd -> res://screenshots
+MISSING scripts/dev_capture.gd -> res://screenshots/.
+##
+## Command-line self-tests, so changes can be verified without a human watching:
+##   -- --shot     boot, screenshot one frame, quit
+##   -- --walk     run the player on foot for 5s, log speed/position, quit
+##   -- --drive    get in the car, hold throttle 5s, log, quit
+##   -- --boost    same as --drive but holding SHIFT
+
+const TEST_FRAMES := 300
+
+var _auto_frames := -1
+var _shot_count := 0
+
+var _test := 
+OK scripts/parked_cars.gd -> res://scenes/car.tscn
+OK scripts/parked_cars.gd -> res://scenes/truck.tscn
+OK scripts/parked_cars.gd -> res://scripts/heli.gd
+OK scripts/peds.gd -> res://scripts/ped.gd
+OK scripts/tools/list_anims.gd -> res://assets/characters/UAL1_Standard.glb
+OK scripts/tools/list_mats.gd -> res://assets/characters/UAL1_Standard.glb
+OK scripts/traffic.gd -> res://scripts/traffic_car.gd
+> build · muse-ember-1.1-free
+[0m$ [0mgit cat-file -t cb0aca84b9f43cf8bdec7d3988f89b0ba5c41c55 2>&1; echo ---; grep -rn "save\|load(\|ResourceLoader\|Audio\|sound\|music\|ConfigFile\|user://\|persist\|mission\|quest\|minimap\|NavigationAgent\|navmesh\|MultiMesh\|LOD\|Visibility\|occlud\|stream\|chunk\|preset\|scaling\|taa\|fsr\|vulkan\|renderer" scripts/ scenes/ shaders/ project.godot || true; echo ---counts; python3 - << 'PY'
+# Upper-bound/expected node counts from constants (Godot RNG not reproduced)
+GRID=7; BLOCK=46
+buildings_max=GRID*GRID*4
+lamps=GRID*GRID*4
+print(f"extent={GRID*BLOCK}m blocks={GRID*GRID} buildings_max={buildings_max} (~88% non-empty by 0.12 skip => ~{buildings_max*0.88:.0f} expected avg)")
+print(f"sidewalk slabs={GRID*GRID} boundary_boxes=4 lamps={lamps} (each lamp StaticBody+pole+head+collision=4 nodes => {lamps*4} nodes)")
+print(f"building nodes each StaticBody+Mesh+Collision=3 => up to {buildings_max*3}")
+print(f"traffic=22 cars, peds=60, parked enterable=6 cars+1 truck+1 heli (+1 player car in world.tscn)")
+print(f"interior traffic lines per axis={GRID-1}, intersections={(GRID-1)**2}")
+# material instances
+print("per-building ShaderMaterial.new() in city._facade_material; per-lamp materials shared (props._ready once)")
+PY
+echo ---anim-mismatch; grep -n "LOOPED_ANIMS\|_anim.play\|target =" scripts/player.gd; echo "GLB anims listed earlier: Idle_Loop Walk_Loop Jog_Fwd_Loop Sprint_Loop Jump_Loop Jump_Start Jump_Land Punch_Jab"
+fatal: git cat-file: could not get object info
+---
+scripts/tools/list_anims.gd:7:	var scene: PackedScene = load("res://assets/characters/UAL1_Standard.glb")
+scripts/tools/list_mats.gd:6:	var scene: PackedScene = load("res://assets/characters/UAL1_Standard.glb")
+scripts/props.gd:24:	_head_mat.emission_enabled = true
+scripts/props.gd:25:	_head_mat.emission = Color(1.0, 0.85, 0.55)
+scripts/props.gd:26:	_head_mat.emission_energy_multiplier = 1.6
+scripts/dev_capture.gd:2:## Dev helper. F12 saves a screenshot into res://screenshots/.
+scripts/dev_capture.gd:106:	# Don't await frame_post_draw: when macOS occludes the window it stops the
+scripts/dev_capture.gd:113:	var err := image.save_png(path)
+scripts/dev_capture.gd:115:		print("screenshot saved: ", path)
+scripts/city.gd:8:const BUILDING_SHADER := preload("res://shaders/building.gdshader")
+scripts/city.gd:9:const GROUND_SHADER := preload("res://shaders/ground.gdshader")
+scripts/traffic.gd:7:const TrafficCar := preload("res://scripts/traffic_car.gd")
+scripts/parked_cars.gd:9:const CAR := preload("res://scenes/car.tscn")
+scripts/parked_cars.gd:10:const TRUCK := preload("res://scenes/truck.tscn")
+scripts/parked_cars.gd:11:const Heli := preload("res://scripts/heli.gd")
+scripts/parked_cars.gd:53:	ring_mat.emission_enabled = true
+scripts/parked_cars.gd:54:	ring_mat.emission = Color(0.95, 0.8, 0.2)
+scripts/parked_cars.gd:55:	ring_mat.emission_energy_multiplier = 0.7
+scripts/peds.gd:6:const Ped := preload("res://scripts/ped.gd")
+scenes/car.tscn:40:emission_enabled = true
+scenes/car.tscn:41:emission = Color(1, 0.95, 0.75, 1)
+scenes/car.tscn:42:emission_energy_multiplier = 1.2
+scenes/car.tscn:46:emission_enabled = true
+scenes/car.tscn:47:emission = Color(0.9, 0.08, 0.05, 1)
+scenes/car.tscn:48:emission_energy_multiplier = 0.9
+---counts
+extent=322m blocks=49 buildings_max=196 (~88% non-empty by 0.12 skip => ~172 expected avg)
+sidewalk slabs=49 boundary_boxes=4 lamps=196 (each lamp StaticBody+pole+head+collision=4 nodes => 784 nodes)
+building nodes each StaticBody+Mesh+Collision=3 => up to 588
+traffic=22 cars, peds=60, parked enterable=6 cars+1 truck+1 heli (+1 player car in world.tscn)
+interior traffic lines per axis=6, intersections=36
+per-building ShaderMaterial.new() in city._facade_material; per-lamp materials shared (props._ready once)
+---anim-mismatch
+21:const LOOPED_ANIMS := ["Idle", "Walk", "Jog_Fwd", "Sprint"]
+26:	for name in LOOPED_ANIMS:
+30:	_anim.playback_default_blend_time = 0.2
+31:	_anim.play("Idle")
+88:		_anim.play("Punch_Jab", 0.1)
+102:		target = "Jump"
+106:			target = "Idle"
+108:			target = "Walk"
+110:			target = "Sprint"
+112:			target = "Jog_Fwd"
+115:		_anim.play(target, 0.2)
+GLB anims listed earlier: Idle_Loop Walk_Loop Jog_Fwd_Loop Sprint_Loop Jump_Loop Jump_Start Jump_Land Punch_Jab
+> build · muse-ember-1.1-free
+Static inspection complete: the player animation names in code (`Idle`, `Walk`) don't match the GLB's (`Idle_Loop`, `Walk_Loop`), traffic drives on the right while Zimbabwe drives on the left, and there is no InputMap, export preset, or quality tier. Writing the audit, target architecture, and roadmap now.
+[0m$ [0mmkdir -p docs/audits && wc -l scripts/*.gd scripts/tools/*.gd shaders/*.gdshader scenes/*.tscn README.md
+139 scripts/car.gd
+   35 scripts/chase_camera.gd
+  164 scripts/city.gd
+  125 scripts/dev_capture.gd
+   82 scripts/follow_camera.gd
+   81 scripts/game.gd
+  163 scripts/heli.gd
+   35 scripts/hud.gd
+   87 scripts/parked_cars.gd
+  118 scripts/ped.gd
+   65 scripts/peds.gd
+  151 scripts/player.gd
+  109 scripts/props.gd
+  108 scripts/traffic.gd
+  155 scripts/traffic_car.gd
+   29 scripts/tools/list_anims.gd
+   19 scripts/tools/list_mats.gd
+   69 shaders/building.gdshader
+   55 shaders/ground.gdshader
+  162 scenes/car.tscn
+   17 scenes/player.tscn
+  148 scenes/truck.tscn
+  117 scenes/world.tscn
+  118 README.md
+ 2351 total
+> build · muse-ember-1.1-free
+[0m← [0mWrite docs/audits/BASELINE_AUDIT.md
+Created file successfully: docs/audits/BASELINE_AUDIT.md
+> build · muse-ember-1.1-free
+[0m← [0mWrite docs/ARCHITECTURE.md
+Created file successfully: docs/ARCHITECTURE.md
+> build · muse-ember-1.1-free
+[0m← [0mWrite ROADMAP.md
+Created file successfully: ROADMAP.md
+> build · muse-ember-1.1-free
+[0m← [0mEdit ROADMAP.md
+Index: ROADMAP.md
+===================================================================
+--- ROADMAP.md
++++ ROADMAP.md
+@@ -22,10 +22,10 @@
+ 
+ ## M0 — Qualify the baseline **[Foundation]** *(audit follow-up, do first)*
+ 
+ *Why first:* every later milestone assumes the checked-in game runs as its
+-README says. The audit could not run Godot 4.9-class checks here (no binary,
+-exit 127) and found a suspected animation-name break (§2.1 of audit).
++README says. The audit could not run any Godot-executing checks here (no
++binary, exit 127) and found a suspected animation-name break (§2.1 of audit).
+ Building on an unqualified baseline is the top risk (R1).
+ 
+ - [ ] Install/pin **Godot 4.7** (version already declared in
+   `project.godot:11`); record `godot --version` output in the ticket log.
+
+[0m← [0mEdit docs/audits/BASELINE_AUDIT.md
+Index: docs/audits/BASELINE_AUDIT.md
+===================================================================
+--- docs/audits/BASELINE_AUDIT.md
++++ docs/audits/BASELINE_AUDIT.md
+@@ -241,9 +241,9 @@
+ ### 2.6 Pedestrians — REPLACE movement; keep knock reaction as a stub
+ 
+ - Files/entry: `scripts/peds.gd` (60 peds, seed 4242), `scripts/ped.gd`.
+ - Approach: each ped gets the 4 corners of one block's sidewalk and walks
+-  the rectangle forever, pausing randomly (`ped.gd:52-65`);738 visual is a
++  the rectangle forever, pausing randomly (`ped.gd:52-65`); the visual is a
+   capsule + sphere head (no limbs/animation); knockdown = rotate visual flat
+   (`:25-27,34-41`) while the upright capsule collision remains.
+ - Risks: no road crossing, no ped-to-ped avoidance/separation, no routes to
+   destinations, no reaction except to the player's car (see §1.4). Peds walk
+
+> build · muse-ember-1.1-free
+Audit, architecture, and roadmap drafted. Now rebranding the README to describe the prototype honestly while preserving its run instructions and controls.
+[0m← [0mWrite README.md
+Wrote file successfully: README.md
+> build · muse-ember-1.1-free
+[0m→ [0mRead README.md 
+> build · muse-ember-1.1-free
+[0m← [0mWrite README.md
+Wrote file successfully: README.md
+> build · muse-ember-1.1-free
+[0m$ [0mgit status --short; echo ---stat; git diff --stat; echo ---check; git diff --check; echo "exit:$?"; echo ---untracked-docs; git ls-files --others --exclude-standard; echo ---links; python3 - << 'PY'
+import re,os
+for f in ["README.md","docs/audits/BASELINE_AUDIT.md","docs/ARCHITECTURE.md","ROADMAP.md"]:
+ t=open(f).read()
+ for m in re.findall(r'\]\(([^)]+)\)',t):
+  if m.startswith("http"): continue
+  p=m.split("#")[0]
+  print(f, m, "OK" if os.path.exists(p) else "MISSING")
+print("lines:", {f: len(open(f).readlines()) for f in ["README.md","docs/audits/BASELINE_AUDIT.md","docs/ARCHITECTURE.md","ROADMAP.md"]})
+PY
+echo ---godot-retry; godot --path . -- --shot; echo "shot-exit:$?"; godot --path . -- --walk; echo "walk-exit:$?"; godot --path . -- --drive; echo "drive-exit:$?"; godot --path . -- --boost; echo "boost-exit:$?"; godot --path . -- --fly; echo "fly-exit:$?"; godot --headless --path . --script scripts/tools/list_anims.gd; echo "tools-exit:$?"
+grep -rn "738\|4\.9-class\|TODO\|TBD\|lorem" docs/ ROADMAP.md README.md || echo "no-typos-found"; grep -c "retain with targeted changes" docs/audits/BASELINE_AUDIT.md README.md
+M README.md
+?? ROADMAP.md
+?? build-logs/
+?? docs/
+?? opencode.jsonc
+---stat
+ README.md | 85 ++++++++++++++++++++++++++++++++++++++++++++++-----------------
+ 1 file changed, 63 insertions(+), 22 deletions(-)
+---check
+exit:0
+---untracked-docs
+ROADMAP.md
+build-logs/opencode.log
+docs/ARCHITECTURE.md
+docs/audits/BASELINE_AUDIT.md
+opencode.jsonc
+---links
+README.md docs/audits/BASELINE_AUDIT.md OK
+README.md docs/ARCHITECTURE.md OK
+README.md ROADMAP.md OK
+README.md screenshots/walk.png OK
+README.md screenshots/drive.png OK
+README.md screenshots/fly.png OK
+README.md ROADMAP.md OK
+README.md LICENSE OK
+README.md CREDITS.md OK
+lines: {'README.md': 159, 'docs/audits/BASELINE_AUDIT.md': 669, 'docs/ARCHITECTURE.md': 227, 'ROADMAP.md': 258}
+---godot-retry
+/bin/bash: line 11: godot: command not found
+shot-exit:127
+/bin/bash: line 11: godot: command not found
+walk-exit:127
+/bin/bash: line 11: godot: command not found
+drive-exit:127
+/bin/bash: line 11: godot: command not found
+boost-exit:127
+/bin/bash: line 11: godot: command not found
+fly-exit:127
+/bin/bash: line 11: godot: command not found
+tools-exit:127
+no-typos-found
+docs/audits/BASELINE_AUDIT.md:1
+README.md:0
+> build · muse-ember-1.1-free
+[0m$ [0mgit diff README.md; echo ===; python3 - << 'PY'
+# ensure no [Open] claim overstated: print audit headings
+for i,l in enumerate(open("docs/audits/BASELINE_AUDIT.md"),1):
+ if l.startswith("#"): print(i,l.rstrip())
+PY
+diff --git a/README.md b/README.md
+index cc0cefd..fc7e192 100644
+--- a/README.md
++++ b/README.md
+@@ -1,17 +1,42 @@
+-# OpenCity
+-
+-An open-world driving prototype built on **Godot 4.7**: everything open source,
+-nothing depending on another game's assets. Walk, drive cars and a truck, fly a
+-helicopter and hit stunt ramps in a procedurally built city with ambient
+-traffic and pedestrians.
+-
+-Open source (MIT), part of [github.com/webgl-games](https://github.com/webgl-games).
++# Red Dust
++
++Red Dust is intended to become a geographically authentic open-world game set
++in Zimbabwe, beginning with Harare and its surrounding areas — on foot, by
++vehicle, in traffic among pedestrians, toward missions in a living city, on
++PC and (subject to the feasibility work below) Android.
++
++**This repository is not that game yet.** What is checked in today is an
++earlier greybox prototype (built as "OpenCity" on **Godot 4.7**): a small
++procedurally generated grid city in which you can walk, drive cars and a
++truck, fly a helicopter and hit stunt ramps, with ambient traffic and
++pedestrians. It is the candidate baseline for Red Dust, kept runnable while
++its fitness for that job is assessed — not a Zimbabwe open world, and not yet
++a PC/Android release (no export presets exist yet).
++
++Start here:
++
++- [`docs/audits/BASELINE_AUDIT.md`](docs/audits/BASELINE_AUDIT.md) — Ticket 001
++  audit: what the baseline actually contains, licence/provenance findings,
++  platform feasibility (PC and Android assessed separately), a
++  severity-ranked risk register, and the verdict (**retain with targeted
++  changes** — retain the codebase and engine, replace the grid world). Note:
++  the audit ran without a Godot binary available, so headless runtime
++  verification is recorded there as outstanding (Roadmap M0 below).
++- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — proposed target architecture:
++  data-driven Harare world (geographic layout from data, Zimbabwean
++  look authored on top), left-hand traffic, streaming, quality tiers, input
++  abstraction, persistence, and what is preserved vs replaced from the baseline.
++- [`ROADMAP.md`](ROADMAP.md) — dependency-ordered milestones from this
++  qualified baseline to the first meaningful playable release, each with
++  acceptance criteria and verification evidence.
++
++The screenshots below are of the **baseline prototype**, not of Harare:
+ 
+ | On foot | Driving | Flying |
+ |---|---|---|
+ | ![On foot](screenshots/walk.png) | ![Driving](screenshots/drive.png) | ![Flying](screenshots/fly.png) |
+ 
+-## Run it
++## Run it (baseline prototype)
+ 
+ Install [Godot 4.7](https://godotengine.org/download) (the standard build; no
+ C#/.NET needed), then either open the Godot editor and import this folder, or
+@@ -27,7 +52,8 @@ On macOS the binary lives inside the app bundle:
+ The first launch imports the assets into `.godot/` (ignored by git), which
+ takes a few seconds.
+ 
+-**Controls**
++**Controls** (keyboard/mouse only in this baseline — no gamepad or touch
++input yet; see the audit, §2.3):
+ 
+ | Key | On foot | In car / truck | In helicopter |
+ |---|---|---|---|
+@@ -36,7 +62,7 @@ takes a few seconds.
+ | `SPACE` | Jump | Brake | Climb |
+ | `E` | Enter nearby vehicle | Get out | Get out |
+ | `F` | Punch | — | — |
+-| `MOUSE` | Look | Look | Look |
++| `MOUSE` | Look (captured; click to recapture) | Look | Look |
+ | `R` | — | Respawn | — |
+ | `ESC` | Release the mouse cursor | | |
+ | `F12` | Screenshot to `screenshots/` | | |
+@@ -45,7 +71,7 @@ The helicopter sits on the glowing helipad at the far north end of the spawn
+ road. Stunt ramps: two on the east-edge strip (traffic-free drag strip), one on
+ the spawn road heading north.
+ 
+-## What's here
++## What's here (baseline)
+ 
+ | File | What it does |
+ |---|---|
+@@ -56,9 +82,9 @@ the spawn road heading north.
+ | `scripts/player.gd` | Third-person on-foot controller: walk, run, jump, punch |
+ | `scripts/car.gd` | Arcade driving: throttle, brake, boost, speed-tapered steering |
+ | `scripts/heli.gd` | Arcade helicopter |
+-| `scripts/city.gd` | Procedurally builds the city (roads, sidewalks, towers) |
+-| `scripts/traffic.gd`, `scripts/traffic_car.gd` | Ambient traffic that keeps to its lane and turns at intersections |
+-| `scripts/peds.gd`, `scripts/ped.gd` | Pedestrians walking sidewalk loops, diving clear of cars |
++| `scripts/city.gd` | Procedurally builds the baseline grid city (roads, sidewalks, towers) — a fixture to be replaced by Harare data, per the audit |
++| `scripts/traffic.gd`, `scripts/traffic_car.gd` | Ambient traffic that keeps to its (right-hand) lane and turns at intersections — note: Zimbabwe drives on the left, so this is prototype behaviour to replace |
++| `scripts/peds.gd`, `scripts/ped.gd` | Pedestrians walking sidewalk loops; knocked flat when the player's car passes close at speed |
+ | `scripts/parked_cars.gd` | Enterable parked cars, the truck and the helicopter |
+ | `scripts/props.gd` | Street furniture (lamp posts) and the stunt ramps |
+ | `scripts/follow_camera.gd` | Mouse-orbit third-person camera that follows whatever you control |
+@@ -93,26 +119,41 @@ car through the normal `E` code path. Watch the printed coordinates: on a
+ straight input the cross-axis should stay *pinned*. Drift there has caught two
+ real bugs already. Each test saves its screenshot into `screenshots/`.
+ 
++Note (audit §4): these modes print logs for a human to check — they do not
++yet assert values or return a failing exit code. Turning them into asserting
++tests is Roadmap milestone M1. Also note the audit (run without Godot
++available) could not execute these modes; M0 of the roadmap is to run them
++on the pinned Godot 4.7 and record the results.
++
+ ## Things worth knowing
+ 
+ - **A positive `engine_force` pushes this chassis toward local +Z**, but the car
+   model faces −Z. `car.gd` negates the throttle to compensate (`FORWARD`).
+   This was measured, not assumed: if you rebuild the car scene, re-check it
+   with `--drive` and confirm the Z coordinate goes *negative*.
+-- The city uses a **fixed RNG seed** (`city.gd`) so the layout is identical every
++- The baseline city uses a **fixed RNG seed** (`city.gd`) so the layout is identical every
+   run while handling is being tuned. Change or remove the seed for variety.
+ - Apart from the CC0 player mannequin, everything visible is placeholder
+   geometry. It exists so the driving feel and camera can be tuned before anyone
+   spends time on art.
++- The in-engine project name is still set to "OpenCity" in `project.godot`;
++  the Red Dust rename there is tracked in the roadmap (M0), not done silently.
+ 
+-## Next steps
++## Direction
+ 
+-- Mission / objective system
+-- Day/night cycle (the lamp posts are already emissive)
+-- Real art: Blender models, or CC0 asset packs (Kenney, Poly Haven)
+-- Sound: engines, footsteps, city ambience
++The path from this prototype to a playable Red Dust lives in
++[`ROADMAP.md`](ROADMAP.md): qualify the baseline (M0), input/test/quality
++foundation (M1), a measured PC/Android renderer-and-touch decision (M2),
++a licensed geographic-data pipeline for a real Harare slice (M3), streaming
++world + graph-based traffic/pedestrians with left-hand traffic (M4),
++traversal polish (M5), a first objective loop with save/settings (M6),
++art-directed quality tiers proven on real devices (M7), and release builds
++(M8). The audit's risk register and the architecture proposal explain why
++they are sequenced that way.
+ 
+ ## Licence
+ 
+ Code is MIT, see [`LICENSE`](LICENSE). Third-party assets and their licences
+-are listed in [`CREDITS.md`](CREDITS.md).
++are listed in [`CREDITS.md`](CREDITS.md). The audit (§1.2–1.3) records what
++the repository does and does not prove about upstream provenance; confirm
++the upstream licence chain before any public redistribution.
+===
+1 # Red Dust — Baseline Audit (Ticket 001)
+21 ## 1. Repository and provenance
+23 ### 1.1 Inventory — [Verified]
+51 ### 1.2 Upstream identity and local modifications — [Open]
+79 ### 1.3 Licence and asset provenance — [Verified] with one [Open] item
+96 ### 1.4 README claims vs code — [Verified]
+119 ## 2. Architecture and implementation quality
+131 ### 2.1 Player controller and animation — RETAIN concept, REFACTOR implementation
+154 ### 2.2 Vehicles — RETAIN feel/scaffolding, REFACTOR interaction; helicopter OPTIONAL
+180 ### 2.3 Camera and input — REFACTOR (input layer must be replaced)
+200 ### 2.4 Procedural city — REPLACE as a Harare foundation (keep as test fixture)
+220 ### 2.5 Traffic — REPLACE routing model; salvage brake/stun behaviour
+241 ### 2.6 Pedestrians — REPLACE movement; keep knock reaction as a stub
+254 ### 2.7 World composition, lighting, shaders — REFACTOR with quality tiers
+269 ### 2.8 HUD, debug capture, test helpers — RETAIN helpers, REPLACE HUD
+293 ### 2.9 Summary table
+321 ## 3. Engine and platform feasibility
+323 ### 3.1 Exact engine/renderer requirement — [Verified]
+335 ### 3.2 PC (desktop) — feasible, with setup work [Inference]
+347 ### 3.3 Android — not feasible as-is; feasible after a renderer + input decision [Inference]
+373 ### 3.4 Is Godot a defensible foundation?
+391 ## 4. Existing baseline verification
+393 ### 4.1 What was actually run in this environment — [Verified]
+418 ### 4.2 What the documented tests would and would not prove
+430 ### 4.3 Verification that remains outstanding (and why)
+449 ## 5. World-building and Harare conversion readiness
+451 ### 5.1 How the current world is represented — [Verified]
+461 ### 5.2 Can real geographic data drive a replacement? Yes — by replacement, not extension
+471 ### 5.3 Data pipeline needed (proposal — details in ARCHITECTURE §World data)
+504 ### 5.4 Footprints ≠ authenticity — explicit distinction
+515 ### 5.5 Licensing questions to resolve before committing data — [Open]
+530 ### 5.6 Scale/partition concerns
+541 ## 6. Rendering and performance readiness
+543 ### 6.1 Current state — [Verified]
+562 ### 6.2 Scalable rendering proposal (summary — full design in ARCHITECTURE)
+587 ### 6.3 What must be profiled on real devices (no numbers invented)
+595 ### 6.4 Reproducible benchmark protocol (proposal)
+607 ## 7. Severity-ranked risk register
+626 ## 8. Decision summary (ticket completion report)
+> build · muse-ember-1.1-free
+**Verdict: retain with targeted changes** — retain the Godot 4.7 codebase, vehicle/camera/player scaffolding and dev harness; replace the 322 m grid world, traffic/ped models, keyboard-only input and HUD before Harare work.
+
+Changes (audit only, no code/scenes/shaders touched):
+- `docs/audits/BASELINE_AUDIT.md` (new) — full §§1–6 findings, evidence-labelled [Verified]/[Inference]/[Open], severity-ranked risk register (R1–R12), decision summary with top-5 risks and recommended next ticket (M0 baseline close-out).
+- `docs/ARCHITECTURE.md` (new) — target architecture: offline geo→tile pipeline, left-hand road graph, streaming, graph traffic/peds, InputMap/touch, quality tiers, persistence; preserve/refactor/replace table.
+- `ROADMAP.md` (new) — dependency-ordered M0–M8 to first playable release, each with acceptance criteria and verification evidence.
+- `README.md` (updated) — rebranded Red Dust, honestly describes the OpenCity-derived baseline, preserves run instructions/controls (correcting the “diving clear” ped claim), links the three documents.
+
+Key findings: single grafted import commit (upstream revision/licence chain unprovable from repo — R4); no InputMap, no export presets, Forward+-only; traffic keeps right (Zimbabwe drives left); player anim names in code (`Idle/Walk…`) don’t match GLB names (`Idle_Loop/Walk_Loop…` — needs runtime confirmation); dev-capture tests print logs but assert nothing and exit 0 on failure.
+
+Checks actually run: `git ls-files/log/show`, Python GLB/PNG parse (43 anims, ~13,744 tris, 0 textures), static `res://` reference check (all resolve), markdown link check, `git diff --check` (exit 0). **Not run:** every Godot check (`--shot/--walk/--drive/--boost/--fly`, `list_anims`) — no Godot binary in this environment, all exit 127; recorded as outstanding in the audit (§4) and Roadmap M0, not claimed as passed.
+
+Untracked CI artifacts (`build-logs/`, `opencode.jsonc`) pre-existed and were left untouched.

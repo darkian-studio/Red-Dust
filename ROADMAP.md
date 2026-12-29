@@ -1,0 +1,258 @@
+# Red Dust — Roadmap (from qualified baseline to first playable release)
+
+Derived from `docs/audits/BASELINE_AUDIT.md`. Milestones are
+**dependency-ordered**: each lists why it comes when it does, concrete
+acceptance criteria, and the evidence that proves it. Nothing is labelled
+done unless it already exists in the repository and was verified in the
+audit (grep/parse-level checks are marked as such; nothing Godot-executing
+has been verified yet — see M0).
+
+Strand tags: **[Foundation]** engineering · **[World]** Harare construction ·
+**[Visual]** quality/art · **[Gameplay]** systems · **[Platform]** readiness.
+
+**Definition of "first meaningful Red Dust playable release"** (end of M8):
+a PC + Android build in which a player can spawn in a recognisable Harare
+slice, walk, enter and drive vehicles on left-hand traffic among
+pedestrians, complete at least one objective loop, adjust quality/input
+settings, and quit/resume — at a coherent low preset on the chosen minimum
+devices, with attributions shipped. Everything before that is foundation or
+vertical-slice work, however polished pieces look.
+
+---
+
+## M0 — Qualify the baseline **[Foundation]** *(audit follow-up, do first)*
+
+*Why first:* every later milestone assumes the checked-in game runs as its
+README says. The audit could not run any Godot-executing checks here (no
+binary, exit 127) and found a suspected animation-name break (§2.1 of audit).
+Building on an unqualified baseline is the top risk (R1).
+
+- [ ] Install/pin **Godot 4.7** (version already declared in
+  `project.godot:11`); record `godot --version` output in the ticket log.
+- [ ] Headless import/parse clean; script errors and missing resources = 0.
+- [ ] Run `scripts/tools/list_anims.gd`; record imported clip names.
+- [ ] Fix or confirm player locomotion clip names (`Idle` vs `Idle_Loop`
+  etc.) against the imported list; re-run.
+- [ ] Run `--shot`, `--walk`, `--drive`, `--boost`, `--fly`; record exit
+  codes, speed/position logs (drive Z negative, cross-axis pinned), and
+  regenerated screenshots for comparison with committed ones.
+- [ ] Confirm upstream MIT licence chain in writing (rightsholder/upstream
+  revision for the OpenCity import, audit §1.2/R4); file the note with
+  `CREDITS.md`. Until confirmed, no public redistribution.
+- [ ] Rename in-engine project (`project.godot` `config/name`) to Red Dust
+  only if trivially safe at import time; otherwise schedule it here
+  explicitly — audit-only ticket 001 deliberately left it untouched.
+
+**Acceptance:** a committed verification log (commands, versions, exit
+codes, key output lines) showing import + all five modes run; animation
+question closed with evidence; licence provenance answered or explicitly
+carried as a blocker for release (not for internal prototyping).
+
+## M1 — Engineering foundation: input, tests, quality skeleton **[Foundation]**
+
+*Depends on M0. Why now:* input actions and asserting tests are prerequisites
+for touch (M2), the benchmark (M1/M7) and every gameplay test after. Quality
+*knobs* come before quality *art* so art (M7) is tuned against measurements.
+
+- [ ] Introduce InputMap actions; migrate every `KEY_*` poll in
+  `player.gd`, `car.gd`, `heli.gd`, `game.gd`, `follow_camera.gd`; keep
+  keyboard/mouse defaults identical to today's controls.
+- [ ] Point `dev_capture.gd` synthetic input at the same actions; add
+  assertions (speed/position/upright predicates per mode) and non-zero
+  exit codes on failure; keep the log format humans already read.
+- [ ] Gate the capture autoload out of release exports (debug flag/path);
+  keep F12 in debug builds.
+- [ ] Add a headless CI job: pinned Godot import/parse + `list_anims`/
+  `list_mats` probes. (Today the only workflow is the ticket runner.)
+- [ ] Typed vehicle/game contracts replacing duck-typing
+  (`active`/`get_speed_kmh()`/`boosting`/`yaw`-in-cam checks) — minimal,
+  behaviour-preserving.
+- [ ] Quality-preset skeleton: Low/Medium/High setting groups (resolution
+  scale, MSAA, shadows, SSAO/glow toggles) with today's look as the
+  starting Medium; no visual redesign yet.
+- [ ] Benchmark v1 on the current 322 m map: fixed drive route via the
+  extended harness; record frame-time percentiles, draw calls, memory.
+
+**Acceptance:** `walk/drive/boost/fly` pass headlessly with asserts +
+exit 0 on the dev machine/CI; deliberately breaking a predicate (e.g.
+wrong expected Z direction) yields exit ≠ 0; all controls behave as before
+per README table; benchmark v1 table committed.
+
+## M2 — Platform & renderer spike: PC + Android decision **[Platform]**
+
+*Depends on M0, M1. Why now:* renderer and touch feasibility gate all
+content budgets. Audit §3.3: today Forward+-only + keyboard-only + no
+export presets means Android is unaddressed, not merely untested.
+
+- [ ] Create export presets: PC (Windows/Linux as targeted) and Android
+  (debug APK/AAB), pinned Godot templates; `project.godot` renderer left
+  switchable.
+- [ ] On one real low-end Android device + one integrated-GPU PC, measure
+  the same benchmark scene under Forward+, Mobile, and Compatibility
+  candidate configurations: frame-time avg/p95, draw calls, memory,
+  10–15 min sustained/thermal behaviour, feature losses (SSAO, glow,
+  shadow quality) per renderer. No device? Procure/designate before this
+  milestone — emulator numbers do not close it.
+- [ ] Decision record: renderer per platform (or one shared), minimum
+  device classes, per-tier defaults handed to M1's skeleton.
+- [ ] Touch prototype: look-drag camera + on-screen move/interact controls
+  through InputMap; safe-area HUD scaling on a phone-class resolution.
+- [ ] Shared-codebase check: identical gameplay scenes run on both exports
+  with only platform config differing.
+
+**Acceptance:** device-measured comparison table committed; written
+renderer/minimum-device decision; touch prototype completes
+walk→enter→drive on the Android device. **Gate:** if no renderer holds a
+coherent low preset on the minimum device, stop and re-scope device floor
+or art budgets here — do not paper over it in M7.
+
+## M3 — World-data pipeline v1: one real Harare slice **[World]**
+
+*Depends on M0 (licence discipline), M2 budgets in outline. Why now:* the
+grid generator is being replaced, not extended (audit §5.2); the pipeline's
+output schema is the contract M4 builds runtime against.
+
+- [ ] Per-source licence verification + provenance/attribution file for
+  the chosen geographic snapshot and elevation source (audit §5.5) —
+  **before** any data is committed.
+- [ ] Pipeline: snapshot → projected metre CRS (pinned, e.g. UTM 36S-class)
+  → tile-local outputs; road centreline → lane graph with **left-hand**
+  traffic, junctions, sidewalks/crossings by rule where absent.
+- [ ] Buildings: footprints + heights (source values or flagged typology
+  estimates); terrain heightfield tiles with road/building pad flattening.
+- [ ] Deterministic build: same snapshot + same pipeline version → byte-
+  stable tile outputs (or documented diff); one neighbourhood-scale slice
+  (size set by M2/M4 budgets) as the v1 target.
+- [ ] Validator tool (headless): graph connectivity, lane handedness,
+  footprint/elevation conformance checks.
+
+**Acceptance:** slice builds reproducibly from the committed snapshot;
+visual footprint/graph overlay against source data spot-checked and
+recorded; a test drive on the graph keeps left; provenance file lists
+every source + licence before the data lands.
+
+## M4 — Runtime world: streaming tiles + graph agents **[World][Gameplay]**
+
+*Depends on M3 schema, M2 renderer. Why now:* traffic/peds/camera-enter-exit
+all consume the graph/tiles; building them on the old lattice would be
+throwaway work.
+
+- [ ] Tile streaming around the player (load radius/size per tier);
+  per-tile merged meshes + collision; MultiMesh scatter for furniture/
+  vegetation with per-tier density seeds.
+- [ ] Replace `city.gd` placement with runtime tile assembly;
+  `city.gd` grid scene remains only as a labelled fixture.
+- [ ] Traffic on the lane graph: route following, junction yield,
+  car-following perception, stun/recover kept; left-hand verified.
+- [ ] Pedestrians on graph/nav routes: sidewalks, crossings, destinations,
+  separation/avoidance, spawn/despawn around player.
+- [ ] Camera collision + safe vehicle exit placement (overlap/ground
+  checks) in the new world density; helicopter explicitly out of the way
+  (no bounds work unless scoped in).
+
+**Acceptance:** continuous drive/walk across tile boundaries without
+hitching beyond the budget set in M2 measurement; scripted traffic keeps
+left, yields/brakes plausibly at junctions, and recovers from rams;
+peds cross roads on crossings and avoid each other; benchmark route now
+runs on Harare tiles with a committed metrics row.
+
+## M5 — Traversal polish on the new world **[Gameplay][Visual]**
+
+*Depends on M4; animation asset trim can start at M1 once M0 confirms names.*
+
+- [ ] Player locomotion set finished against verified clips (trim unused
+  GLB animations/tracks for load/memory; keep CC0 credit).
+- [ ] Vehicle roster v1 as placeholder-category models (e.g. sedan,
+  pickup/bakkie, kombi-class minibus, truck) reusing the `car.gd` tuning
+  pattern; collision proxies independent of visuals.
+- [ ] Enter/exit/seat anchors per vehicle type; driver-visible
+  prompts via the new HUD (M6 UI work can consume early).
+- [ ] On-foot + driving feel pass *in Harare tiles* (speeds, camera
+  distances, FOV) using the benchmark/test harness, not eyeballs alone.
+
+**Acceptance:** scripted walk/drive tests pass on Harare tiles; entering/
+exiting each roster vehicle is safe (no embedded spawns in fuzzed spots);
+GLB trimmed size/load time recorded.
+
+## M6 — First playable loop **[Gameplay]**
+
+*Depends on M4+M5. Why now:* missions need a world and traversal worth
+mission-ing in; designing them earlier would anchor to the toy grid.
+
+- [ ] Scalable HUD/UI framework: anchored HUD, prompts, objective banner,
+  pause; settings screen (quality tiers, input bindings display/touch).
+- [ ] One complete objective loop in the Harare slice (deliver/reach/
+  collect style — exact content chosen in the M6 ticket, sized to the
+  slice): start → traverse → complete → fail/reset paths.
+- [ ] Persistence v1: settings store + versioned savegame (position,
+  possession, objective state), atomic writes; resume-after-quit works.
+- [ ] Audio hooks: buses + placeholder/engine-agnostic event points
+  (content/licensing as a separate later step; silence is acceptable v1
+  only if events fire measurably in tests).
+
+**Acceptance:** scripted + manual playthrough of the loop on PC and the
+M2 Android device; save/resume verified; settings survive restart and
+change measurable quality knobs.
+
+## M7 — Visual quality tiers & performance hardening **[Visual][Platform]**
+
+*Depends on M2 decision, M4 streaming. Why this late:* facade/vegetation
+authorship is expensive and must be sized by measured budgets; doing it
+before the renderer/tile pipeline exists would bake in wrong costs.
+
+- [ ] **Low preset art pass first:** palette, fog, sky, facade contrast and
+  Zimbabwean typology styles (CBD, suburbia, high-density, commercial)
+  composed so Low looks intentional; Medium/High add texture detail,
+  reflection/SSAO/glow quality, shadow reach, vegetation/particle density.
+- [ ] Asset budgets enforced by validator: per-tile triangles, texture
+  memory (per-tier import overrides), draw calls, scatter counts.
+- [ ] LOD/impostor distances and stream radius tuned per tier from
+  benchmark rows on minimum devices (sustained thermal protocol, audit §6.4).
+- [ ] Reference-based authenticity pass: facade/material/vegetation choices
+  checked against licensed local reference material gathered with its own
+  provenance (audit §5.4 — footprints from data, authenticity authored).
+
+**Acceptance:** benchmark table with a passing row per tier per minimum
+device (frame-time/memory/thermal criteria set at M2 gate); Low/Medium/
+High screenshots of the identical benchmark viewpoints committed;
+attribution file covers imagery references if any ship.
+
+## M8 — Release readiness: PC + Android **[Platform]**
+
+*Depends on M2, M6, M7. Why last:* packaging/signing/store requirements are
+verified against current platform rules at ship time (external facts —
+checked then, not assumed now).
+
+- [ ] Release exports: PC builds + signed Android AAB/APK per current
+  target requirements; version/icon/splash/credits-attribution screens
+  (MIT, CC0, geo-data attributions per M3 provenance).
+- [ ] Full-loop regression: import/parse, scripted traversal tests,
+  benchmark rows, save/resume, touch + keyboard paths on release builds.
+- [ ] Performance soak on minimum devices (sustained sessions, thermal
+  state logged); known-issue list with the shipped build.
+- [ ] README/docs refresh: controls per device, minimum specs as measured
+  (no RAM-only frame-rate promises), known limitations stated honestly.
+
+**Acceptance:** release-candidate builds install and complete the M6 loop
+on minimum PC and Android devices; verification log + benchmark table +
+attribution bundle committed with the release tag.
+
+---
+
+## Sequencing at a glance
+
+```
+M0 qualify baseline ──► M1 input/tests/quality skeleton ──► M2 renderer+touch GATE
+        │                         │                                │
+        │ licence chain           │ benchmark v1                   ▼
+        └─────────────────────────┴──────────────────────► M3 geo pipeline v1
+                                                              │
+                                                              ▼
+        M7 visual tiers ◄── M6 playable loop ◄── M5 traversal ◄── M4 streaming+agents
+             │                  ▲                                    │
+             └──────────────────┴── M8 release readiness ◄───────────┘
+```
+
+Deliberate non-sequiturs avoided: no Harare content before M3's licence +
+schema work; no facade art before M2 budgets/M7; no missions before M4/M5
+world+traversal; no release claims before M8's on-device evidence.
