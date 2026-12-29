@@ -136,10 +136,7 @@ closes the final M1 gate; see
 **Acceptance:** `walk/drive/boost/fly` pass headlessly with asserts +
 exit 0 on the dev machine/CI; deliberately breaking a predicate (e.g.
 wrong expected Z direction) yields exit ≠ 0; all controls behave as before
-per README table; benchmark v1 table committed. (Met locally, and the
-real-release-export part is now met locally per Ticket 005; the
-GitHub-CI-green part remains open until the first hosted run of the
-updated workflow is observed green, so M1 is not yet marked complete.)
+per README table; benchmark v1 table committed. (Met locally and hosted: run 52565899234 passed both validation and export jobs, closing the final M1 gate.)
 
 ## M2 — Platform & renderer spike: PC + Android decision **[Platform]**
 
