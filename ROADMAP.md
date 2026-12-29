@@ -6,8 +6,9 @@ acceptance criteria, and the evidence that proves it. Nothing is labelled
 done unless it already exists in the repository and was verified in the
 audit (grep/parse-level checks are marked as such). M0 has since been
 verified at runtime on Godot 4.7 — see
-`docs/audits/M0_BASELINE_VERIFICATION.md`. M1 is partially implemented
-(see its status note and `docs/audits/M1_ENGINEERING_FOUNDATION.md`);
+`docs/audits/M0_BASELINE_VERIFICATION.md`. M1 is complete (hosted
+validation run 52565899234 passed both validation and export jobs; see
+`docs/audits/M2_PLATFORM_QUALIFICATION.md`);
 Ticket 005 added the M2 platform-qualification evidence and spikes
 (export presets/builds produced, GUT adopted dev-only, touch prototype,
 Terrain3D/Traffic Sim verdicts — see
