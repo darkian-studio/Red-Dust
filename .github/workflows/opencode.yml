@@ -189,11 +189,9 @@ jobs:
           (
             while true; do
               sleep 180
-              if [[ -n "$(git status --porcelain)" ]]; then
-                echo "Uncommitted work exists; waiting for the agent's next coherent checkpoint." >> "$LOG_FILE"
-              else
-                push_head >> "$LOG_FILE" 2>&1 || true
-              fi
+              # Push committed HEAD even while the agent is editing its next unit of work.
+              # Uncommitted files are deliberately excluded; the agent owns coherent commits.
+              push_head >> "$LOG_FILE" 2>&1 || true
             done
           ) &
           PUBLISHER_PID=$!
