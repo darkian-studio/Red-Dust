@@ -28,7 +28,7 @@ environment = SubResource("Env_1")
 [node name="Sun" type="DirectionalLight3D" parent="."]
 transform = Transform3D(0.766, 0, -0.643, -0.4925, 0.643, -0.5868, 0.4134, 0.766, 0.4925, 0, 60, 0)
 light_energy = 1.35
-shadow_enabled = true
+shadow_enabled = false
 
 [node name="Camera3D" type="Camera3D" parent="."]
 current = true

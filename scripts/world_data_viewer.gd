@@ -76,6 +76,7 @@ func _mat(color: Color) -> StandardMaterial3D:
 	m.vertex_color_use_as_albedo = true
 	m.albedo_color = color
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	return m
 
 
@@ -84,6 +85,8 @@ func _mesh_node(name: String, st: SurfaceTool) -> MeshInstance3D:
 	var mi := MeshInstance3D.new()
 	mi.name = name
 	mi.mesh = st.commit()
+	mi.material_override = _mat(Color.WHITE)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(mi)
 	return mi
 
@@ -201,11 +204,21 @@ func _build_scene(mode: String) -> void:
 	var ts := float(reader.manifest.get("tile_size_m", 1000))
 	var gx := 0.0
 	while gx <= wp + 1.0:
-		_ribbon(st_t, [[gx, 0.0], [gx, hp]], 1.5, Color(1.0, 0.9, 0.1), 1.6)
+		var col_pts: Array = []
+		var yy := 0.0
+		while yy <= hp + 1.0:
+			col_pts.append([gx, yy])
+			yy += 100.0
+		_ribbon(st_t, col_pts, 1.5, Color(1.0, 0.9, 0.1), 1.6)
 		gx += ts
 	var gy := 0.0
 	while gy <= hp + 1.0:
-		_ribbon(st_t, [[0.0, gy], [wp, gy]], 1.5, Color(1.0, 0.9, 0.1), 1.6)
+		var row_pts: Array = []
+		var xx := 0.0
+		while xx <= wp + 1.0:
+			row_pts.append([xx, gy])
+			xx += 100.0
+		_ribbon(st_t, row_pts, 1.5, Color(1.0, 0.9, 0.1), 1.6)
 		gy += ts
 	_ribbon(st_t, [[0.0, 0.0], [300.0, 0.0]], 2.5, Color(1.0, 0.1, 0.1), 2.0)
 	_ribbon(st_t, [[0.0, 0.0], [0.0, 300.0]], 2.5, Color(0.1, 1.0, 0.1), 2.0)
@@ -236,7 +249,7 @@ func _place_camera(mode: String) -> void:
 		var best_len := -1.0
 		for lane in reader.lanes_by_id.values():
 			var seg: Dictionary = reader.segments_by_id.get(str(lane.get("segment_id", "")), {})
-			if str(seg.get("road_class", "")) not in ("primary", "trunk"):
+			if not (str(seg.get("road_class", "")) in ["primary", "trunk"]):
 				continue
 			var pts: Array = lane.get("geometry_local", [])
 			if pts.size() >= 2:

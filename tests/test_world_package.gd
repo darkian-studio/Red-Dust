@@ -28,6 +28,9 @@ func test_terrain_height_at_cbd() -> void:
 	var h := _reader.height_at_local(2411.3, 2571.6)
 	assert_false(is_nan(h), "CBD sample must be finite")
 	assert_between(h, 1400.0, 1560.0)
+	# Pinned against the SRTM source sample at the same lon/lat (1488 m at
+	# 31.033E,-17.825) and the Python validator's height_at (1487.84 m).
+	assert_almost_eq(h, 1487.84, 1.5)
 
 
 func test_left_hand_offsets_and_oneway() -> void:
