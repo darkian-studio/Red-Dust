@@ -57,14 +57,26 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
+## Mount offsets for a subject: on foot defaults, helicopter legacy car
+## mount, roster vehicles their per-category VehicleRoster camera.
+func mount_for_subject(subject: Node3D) -> Dictionary:
+	if subject is ControllableVehicleBody:
+		var vb := subject as ControllableVehicleBody
+		return {"distance": vb.get_camera_distance(), "height": vb.get_camera_height(), "vehicle": true}
+	if _game != null and _game.is_driving():
+		return {"distance": car_distance, "height": car_height, "vehicle": true}
+	return {"distance": foot_distance, "height": foot_height, "vehicle": false}
+
+
 func _physics_process(delta: float) -> void:
 	var target := _target()
 	if target == null:
 		return
 
 	var in_car := _game != null and _game.is_driving()
-	var distance := car_distance if in_car else foot_distance
-	var height := car_height if in_car else foot_height
+	var mount := mount_for_subject(target)
+	var distance := float(mount["distance"])
+	var height := float(mount["height"])
 
 	# Spherical orbit around the target.
 	var offset := Vector3(

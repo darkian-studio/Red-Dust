@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=16 format=3]
 
 [ext_resource type="Script" path="res://scripts/game.gd" id="1_game"]
 [ext_resource type="Script" path="res://scripts/world_runtime.gd" id="2_harare"]
@@ -9,6 +9,9 @@
 [ext_resource type="Script" path="res://scripts/hud.gd" id="7_hud"]
 [ext_resource type="Script" path="res://scripts/quality_presets.gd" id="8_quality"]
 [ext_resource type="Script" path="res://scripts/touch_controls.gd" id="9_touch"]
+[ext_resource type="PackedScene" path="res://scenes/pickup.tscn" id="10_pickup"]
+[ext_resource type="PackedScene" path="res://scenes/kombi.tscn" id="11_kombi"]
+[ext_resource type="PackedScene" path="res://scenes/truck.tscn" id="12_truck"]
 
 [sub_resource type="ProceduralSkyMaterial" id="Sky_mat"]
 sky_top_color = Color(0.32, 0.48, 0.72, 1)
@@ -57,6 +60,15 @@ script = ExtResource("3_streamer")
 
 [node name="Car" parent="." instance=ExtResource("5_car")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 1.0, 0)
+
+[node name="Pickup" parent="." instance=ExtResource("10_pickup")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 1.0, 10)
+
+[node name="Kombi" parent="." instance=ExtResource("11_kombi")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 1.0, 20)
+
+[node name="Truck" parent="." instance=ExtResource("12_truck")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0, 34)
 
 [node name="Player" parent="." instance=ExtResource("6_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 0.2, 2)

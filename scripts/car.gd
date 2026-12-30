@@ -42,12 +42,39 @@ var _upside_down_for := 0.0
 
 func _ready() -> void:
 	add_to_group("vehicle")
+	_apply_roster_config()
 	_spawn_transform = global_transform
 	var body := get_node_or_null("Body") as MeshInstance3D
 	if body and body.material_override is StandardMaterial3D:
 		var mat: StandardMaterial3D = body.material_override.duplicate()
 		mat.albedo_color = body_color
 		body.material_override = mat
+
+
+## Ticket 008: the roster (VehicleRoster) is the single tuning source for
+## every category. Sedan values reproduce the pre-roster car.tscn exports
+## exactly (regression baseline); other categories differ by config.
+func _apply_roster_config() -> void:
+	var cfg := get_vehicle_config()
+	mass = float(cfg.get("mass_kg", mass))
+	max_engine_force = float(cfg.get("max_engine_force", max_engine_force))
+	top_speed_kmh = float(cfg.get("top_speed_kmh", top_speed_kmh))
+	boost_force_multiplier = float(cfg.get("boost_force_multiplier", boost_force_multiplier))
+	boost_top_speed_kmh = float(cfg.get("boost_top_speed_kmh", boost_top_speed_kmh))
+	reverse_force_factor = float(cfg.get("reverse_force_factor", reverse_force_factor))
+	max_brake_force = float(cfg.get("max_brake_force", max_brake_force))
+	coast_brake = float(cfg.get("coast_brake", coast_brake))
+	max_steer_angle = float(cfg.get("max_steer_angle_rad", max_steer_angle))
+	steer_speed = float(cfg.get("steer_speed_rad_s", steer_speed))
+	high_speed_steer_factor = float(cfg.get("high_speed_steer_factor", high_speed_steer_factor))
+	self_right_delay = float(cfg.get("self_right_delay_s", self_right_delay))
+	# Anchor marker (scene-authored) must agree with roster data; warn loudly
+	# on drift instead of silently driving from the wrong seat.
+	var marker := get_node_or_null("DriverAnchor") as Node3D
+	if marker != null:
+		var cfg_anchor: Vector3 = cfg.get("driver_anchor_local", marker.position)
+		if marker.position.distance_to(cfg_anchor) > 0.05:
+			push_warning("car.gd: DriverAnchor %v != roster anchor %v for %s" % [marker.position, cfg_anchor, vehicle_type_id])
 
 
 func _physics_process(delta: float) -> void:

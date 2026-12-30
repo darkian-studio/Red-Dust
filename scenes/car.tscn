@@ -52,6 +52,7 @@ mass = 1250.0
 center_of_mass_mode = 1
 center_of_mass = Vector3(0, -0.55, 0)
 script = ExtResource("1_car")
+vehicle_type_id = "sedan"
 
 [node name="Body" type="MeshInstance3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
@@ -66,6 +67,9 @@ material_override = SubResource("Mat_glass")
 [node name="Collision" type="CollisionShape3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.3, 0)
 shape = SubResource("Shape_body")
+
+[node name="DriverAnchor" type="Marker3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.45, 0.35, -0.35)
 
 [node name="WheelFL" type="VehicleWheel3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.88, -0.25, -1.45)

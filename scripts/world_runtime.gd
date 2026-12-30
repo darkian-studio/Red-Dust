@@ -21,7 +21,11 @@ const HELI_SCRIPT := preload("res://scripts/heli.gd")
 
 @export var player_path: NodePath = "../Player"
 @export var car_path: NodePath = "../Car"
+@export var pickup_path: NodePath = "../Pickup"
+@export var kombi_path: NodePath = "../Kombi"
+@export var truck_path: NodePath = "../Truck"
 @export var spawn_helicopter := true
+@export var spawn_roster := true
 
 var reader: WorldPackageReader
 var streamer: WorldStreamer
@@ -31,6 +35,10 @@ var spawn_lane_id := ""
 var spawn_vehicle_transform := Transform3D.IDENTITY
 var spawn_player_position := Vector3.ZERO
 var spawn_heli_position := Vector3.ZERO
+## Ticket 008: category id -> lane transform for pickup/kombi/truck.
+var roster_spawn_transforms: Dictionary = {}
+var roster_spawn_lanes: Dictionary = {}
+var roster_fallback_used := false
 var heli: Node = null
 var ready_ok := false
 var boot_failures: Array[String] = []
@@ -58,6 +66,11 @@ func _ready() -> void:
 	# Deterministic spawn search over the real lane graph.
 	if not _find_spawn():
 		push_error("HarareWorld: no safe spawn candidate passed corridor checks")
+		return
+	# Ticket 008: distinct nearby lanes for pickup/kombi/truck (sedan keeps
+	# the Ticket 007 lane/corridor exactly as the regression baseline).
+	if spawn_roster and not _find_roster_spawns():
+		push_error("HarareWorld: roster spawn search failed: %s" % str(boot_failures))
 		return
 	_player = get_node_or_null(player_path) as Node3D
 	_car = get_node_or_null(car_path) as Node3D
@@ -90,6 +103,17 @@ func _apply_spawns() -> void:
 		# sibling order vs this node is not guaranteed; pin it explicitly
 		# so respawn returns to the Harare lane, never grid coordinates.
 		_car.set("_spawn_transform", spawn_vehicle_transform)
+	for path in [pickup_path, kombi_path, truck_path]:
+		var node := get_node_or_null(path) as Node3D
+		if node == null:
+			continue
+		var vid := ""
+		if node is ControllableVehicleBody:
+			vid = (node as ControllableVehicleBody).vehicle_type_id
+		if vid != "" and roster_spawn_transforms.has(vid):
+			var tf: Transform3D = roster_spawn_transforms[vid]
+			node.global_transform = tf
+			node.set("_spawn_transform", tf)
 	if _player != null:
 		_player.global_position = spawn_player_position
 		_player.set("velocity", Vector3.ZERO)
@@ -288,6 +312,152 @@ func _try_candidate(lane_id: String, boundary_y: float) -> bool:
 	return false
 
 
+## Ticket 008 roster spawns: one distinct nearby northbound lane per extra
+## category (pickup/kombi/truck), sorted by distance from the player spawn
+## then straightness then lane ID (deterministic). Each placement must
+## pass terrain/building corridor checks along its launch heading and sit
+## clear of the sedan spawn and the other roster vehicles. Fallback (only
+## if the lane search exhausts): same-lane slots ahead of the sedan —
+## flagged in diagnostics because that blocks the sedan corridor.
+func _find_roster_spawns() -> bool:
+	roster_spawn_transforms.clear()
+	roster_spawn_lanes.clear()
+	var spawn_lane := network.get_lane(spawn_lane_id)
+	var spawn_segment := str(spawn_lane.get("segment_id", ""))
+	var player_en := Vector2(spawn_player_position.x, -spawn_player_position.z)
+	var candidates: Array = []
+	for lane_id in reader.lane_summaries.keys():
+		var s: Dictionary = reader.lane_summaries[lane_id]
+		var seg: Dictionary = reader.segment_summaries.get(str(s.get("segment_id", "")), {})
+		if not (str(seg.get("road_class", "")) in ["trunk", "primary", "secondary", "tertiary", "residential"]):
+			continue
+		if str(s.get("segment_id", "")) == spawn_segment or str(lane_id) == spawn_lane_id:
+			continue
+		var from_pt: Array = s.get("from_local", [])
+		var to_pt: Array = s.get("to_local", [])
+		if from_pt.size() < 2 or to_pt.size() < 2:
+			continue
+		var d := Vector2(float(to_pt[0]) - float(from_pt[0]), float(to_pt[1]) - float(from_pt[1]))
+		var length := float(s.get("length_m", 0.0))
+		if length < 50.0 or d.y <= 0.0 or absf(d.x) / maxf(length, 1.0) > 0.12:
+			continue
+		var start_en := Vector2(float(from_pt[0]), float(from_pt[1]))
+		candidates.append({"lane_id": str(lane_id), "segment_id": str(s.get("segment_id", "")),
+			"ratio": absf(d.x) / maxf(length, 1.0), "dist": start_en.distance_to(player_en)})
+	candidates.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		if not is_equal_approx(float(a["dist"]), float(b["dist"])):
+			return float(a["dist"]) < float(b["dist"])
+		if not is_equal_approx(float(a["ratio"]), float(b["ratio"])):
+			return float(a["ratio"]) < float(b["ratio"])
+		return str(a["lane_id"]) < str(b["lane_id"]))
+	var used_segments := {spawn_segment: true}
+	for vid in ["pickup", "kombi", "truck"]:
+		var placed := false
+		for cand in candidates:
+			if used_segments.has(str(cand["segment_id"])):
+				continue
+			var tf := _roster_lane_transform(str(cand["lane_id"]))
+			if is_nan(tf.origin.x):
+				continue
+			if tf.origin.distance_to(spawn_vehicle_transform.origin) < 15.0:
+				continue
+			var clash := false
+			for other_tf_v in roster_spawn_transforms.values():
+				if tf.origin.distance_to((other_tf_v as Transform3D).origin) < 12.0:
+					clash = true
+					break
+			if clash:
+				continue
+			roster_spawn_transforms[vid] = tf
+			roster_spawn_lanes[vid] = str(cand["lane_id"])
+			used_segments[str(cand["segment_id"])] = true
+			placed = true
+			break
+		if not placed:
+			boot_failures.append("roster spawn: no lane found for %s" % vid)
+	if roster_spawn_transforms.size() == 3:
+		print("HARAREWORLD roster spawns: %s" % str(roster_spawn_lanes))
+		return true
+	# Fallback: slots ahead of the sedan on the spawn lane (flagged).
+	roster_fallback_used = true
+	var pts := network.lane_geometry_travel_order(spawn_lane_id)
+	var total := 0.0
+	for i in range(pts.size() - 1):
+		total += Vector2(float(pts[i][0]), float(pts[i][1])).distance_to(Vector2(float(pts[i + 1][0]), float(pts[i + 1][1])))
+	var sedan_en := Vector2(spawn_vehicle_transform.origin.x, -spawn_vehicle_transform.origin.z)
+	var s_sedan := _arc_position_of_point_en(pts, sedan_en)
+	var slot := 1
+	for vid in ["pickup", "kombi", "truck"]:
+		if roster_spawn_transforms.has(vid):
+			continue
+		var s := s_sedan + 14.0 * float(slot)
+		slot += 1
+		if s > total - 5.0:
+			continue
+		var tf2 := network.place_on_lane(spawn_lane_id, clampf(s / maxf(total, 1.0), 0.0, 1.0), 0.6)
+		if not is_nan(tf2.origin.x):
+			roster_spawn_transforms[vid] = tf2
+			roster_spawn_lanes[vid] = spawn_lane_id
+	if roster_spawn_transforms.size() == 3:
+		print("HARAREWORLD roster spawns (fallback same-lane): %s" % str(roster_spawn_lanes))
+		return true
+	return false
+
+
+func _roster_lane_transform(lane_id: String) -> Transform3D:
+	var pts := network.lane_geometry_travel_order(lane_id)
+	if pts.size() < 2:
+		return Transform3D(Basis.IDENTITY, Vector3(NAN, NAN, NAN))
+	var p0 := Vector2(float(pts[0][0]), float(pts[0][1]))
+	var p1 := Vector2(float(pts[pts.size() - 1][0]), float(pts[pts.size() - 1][1]))
+	var axis := (p1 - p0)
+	if axis.length() < 1.0:
+		return Transform3D(Basis.IDENTITY, Vector3(NAN, NAN, NAN))
+	axis = axis.normalized()
+	var perp := Vector2(-axis.y, axis.x)
+	for p in pts:
+		var pv := Vector2(float(p[0]), float(p[1]))
+		if absf((pv - p0).dot(perp)) > 3.0:
+			return Transform3D(Basis.IDENTITY, Vector3(NAN, NAN, NAN))
+	var total := 0.0
+	for i in range(pts.size() - 1):
+		total += Vector2(float(pts[i][0]), float(pts[i][1])).distance_to(Vector2(float(pts[i + 1][0]), float(pts[i + 1][1])))
+	if total < 20.0:
+		return Transform3D(Basis.IDENTITY, Vector3(NAN, NAN, NAN))
+	var s := clampf(25.0, 8.0, total - 8.0)
+	var tf := network.place_on_lane(lane_id, s / total, 0.6)
+	if is_nan(tf.origin.x):
+		return tf
+	var fwd_g := -tf.basis.z
+	var dir_en := Vector2(fwd_g.x, -fwd_g.z).normalized()
+	if dir_en.y < 0.9:
+		return Transform3D(Basis.IDENTITY, Vector3(NAN, NAN, NAN))
+	var en := Vector2(tf.origin.x, -tf.origin.z)
+	if not _corridor_clear_en(en, dir_en, 70.0, 5.0) or not _area_clear_en(en, 2.5):
+		return Transform3D(Basis.IDENTITY, Vector3(NAN, NAN, NAN))
+	return tf
+
+
+static func _arc_position_of_point_en(pts: Array, point_en: Vector2) -> float:
+	var total := 0.0
+	var best := INF
+	var best_s := 0.0
+	for i in range(pts.size() - 1):
+		var a := Vector2(float(pts[i][0]), float(pts[i][1]))
+		var b := Vector2(float(pts[i + 1][0]), float(pts[i + 1][1]))
+		var seg_len := a.distance_to(b)
+		var ab := b - a
+		var t := 0.0
+		if ab.length_squared() > 0.0:
+			t = clampf((point_en - a).dot(ab) / ab.length_squared(), 0.0, 1.0)
+		var d := point_en.distance_to(a + ab * t)
+		if d < best:
+			best = d
+			best_s = total + seg_len * t
+		total += seg_len
+	return best_s
+
+
 func _corridor_clear_en(start_en: Vector2, dir_en: Vector2, length: float, step: float) -> bool:
 	var n := int(length / step)
 	for i in range(n + 1):
@@ -381,43 +551,69 @@ func respawn_player() -> bool:
 	if _player == null or not ready_ok:
 		return false
 	_player.global_position = spawn_player_position
-	_player.set("velocity", Vector3.ZERO)
+	if _player is OnFootPlayer:
+		(_player as OnFootPlayer).reset_locomotion()
+	else:
+		_player.set("velocity", Vector3.ZERO)
 	streamer.notify_teleport()
 	streamer.load_tiles_around_now(spawn_player_position)
 	return true
 
 
 ## Collision/terrain-aware vehicle exit position (game.gd calls this).
-## Tries side/front/back candidates; each must have finite terrain, lie
-## outside every building footprint, and (in-tree) have ground within a
-## short downward ray. Falls back to the legacy left-side offset only if
-## no candidate validates — and even then the caller raises it above
-## terrain when the height is known.
+## Ticket 008: candidates come from the vehicle's roster config (driver
+## side first — RHD for Zimbabwe LHT — offsets scaled to its collision
+## proxy). Pass 1 is strict: finite terrain, outside every building
+## footprint, ground within a short downward ray, player capsule clear
+## of all other collision (vehicle excluded by RID), and clear of the
+## vehicle proxy itself. Pass 2 drops only the physics probes (offline
+## queries) so terrain/footprint safety still decides. Legacy offset is
+## the last resort only.
 func find_safe_exit_position(vehicle: Node3D) -> Vector3:
-	var basis := vehicle.global_transform.basis
-	var right := Vector3(basis.x.x, 0.0, basis.x.z).normalized()
-	var fwd := Vector3(-basis.z.x, 0.0, -basis.z.z).normalized()
-	var candidates := [
-		-right * 2.4, right * 2.4,
-		-right * 3.2 + fwd * 1.0, right * 3.2 + fwd * 1.0,
-		-right * 4.2 - fwd * 1.5, right * 4.2 - fwd * 1.5,
-		fwd * 3.2, -fwd * 3.2,
-		-right * 5.5, right * 5.5,
-	]
-	for off in candidates:
-		var cand: Vector3 = vehicle.global_position + off
-		var en := Vector2(cand.x, -cand.z)
-		var h := reader.height_at_local(en.x, en.y)
-		if is_nan(h):
-			h = reader.ensure_height_at_local(en.x, en.y)
-		if is_nan(h):
-			continue
-		if is_point_in_building_en(en.x, en.y):
-			continue
-		var pos := Vector3(en.x, h + 0.4, -en.y)
-		if _ground_within(pos, 4.0):
-			return pos
-	return vehicle.global_position - right * 2.2 + Vector3.UP * 0.4
+	var cfg: Dictionary = VehicleRoster.get_config("sedan")
+	if vehicle is ControllableVehicleBody:
+		cfg = (vehicle as ControllableVehicleBody).get_vehicle_config()
+	var candidates := VehicleRoster.exit_candidates(vehicle.global_transform, cfg)
+	for strict in [true, false]:
+		for cand in candidates:
+			var en := Vector2(cand.x, -cand.z)
+			var h := reader.height_at_local(en.x, en.y)
+			if is_nan(h):
+				h = reader.ensure_height_at_local(en.x, en.y)
+			if is_nan(h):
+				continue
+			if is_point_in_building_en(en.x, en.y):
+				continue
+			var pos := Vector3(en.x, h + 0.4, -en.y)
+			if VehicleRoster.is_point_inside_vehicle(pos, vehicle.global_transform, cfg, 0.35):
+				continue
+			if not strict:
+				return pos
+			if _ground_within(pos, 4.0) and _capsule_clear(pos, vehicle):
+				return pos
+	var right := Vector3(vehicle.global_transform.basis.x.x, 0.0, vehicle.global_transform.basis.x.z).normalized()
+	return vehicle.global_position + right * 2.4 + Vector3.UP * 0.4
+
+
+## Physics capsule (player-sized) at an exit candidate must hit nothing
+## we did not exclude (the exiting vehicle). Unavailable space = clear
+## by documented fallback to the terrain/building checks above.
+func _capsule_clear(pos: Vector3, vehicle: Node3D) -> bool:
+	if not is_inside_tree():
+		return true
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	if space == null:
+		return true
+	var query := PhysicsShapeQueryParameters3D.new()
+	var capsule := CapsuleShape3D.new()
+	capsule.radius = 0.35
+	capsule.height = 1.7
+	query.shape = capsule
+	query.transform = Transform3D(Basis.IDENTITY, pos + Vector3.UP * 0.9)
+	query.collision_mask = 0xFFFFFFFF
+	if vehicle is CollisionObject3D:
+		query.exclude = [(vehicle as CollisionObject3D).get_rid()]
+	return space.intersect_shape(query).is_empty()
 
 
 func _ground_within(pos: Vector3, depth: float) -> bool:
@@ -442,6 +638,8 @@ func get_diagnostics() -> Dictionary:
 	d["spawn_lane_id"] = spawn_lane_id
 	d["spawn_player_position"] = spawn_player_position
 	d["spawn_vehicle_position"] = spawn_vehicle_transform.origin
+	d["roster_spawn_lanes"] = roster_spawn_lanes.duplicate()
+	d["roster_fallback_used"] = roster_fallback_used
 	d["schema_version"] = str(reader.manifest.get("schema_version", "")) if reader != null else ""
 	d["package_id"] = str(reader.manifest.get("package_id", "")) if reader != null else ""
 	return d
@@ -497,6 +695,26 @@ func validate_runtime() -> Dictionary:
 	# Terrain edge agreement across one resident adjacent pair.
 	if not _check_edge_agreement(resident):
 		failures.append("adjacent terrain edge samples disagree")
+	# Ticket 008 roster spawns: each extra category on its own lane,
+	# clear of the sedan and of each other.
+	if spawn_roster:
+		if roster_spawn_transforms.size() != 3:
+			failures.append("roster spawns incomplete: %d/3" % roster_spawn_transforms.size())
+		var placed: Array[Vector3] = [spawn_vehicle_transform.origin]
+		for vid in roster_spawn_transforms.keys():
+			var tf: Transform3D = roster_spawn_transforms[vid]
+			var lid := str(roster_spawn_lanes.get(vid, ""))
+			var len2 := network.get_lane(lid)
+			if len2.is_empty():
+				failures.append("roster %s lane unresolved: %s" % [vid, lid])
+				continue
+			var hw := float(len2.get("width_m", 3.4)) * 0.5
+			if distance_to_lane_en(lid, Vector2(tf.origin.x, -tf.origin.z)) > hw + 0.5:
+				failures.append("roster %s spawn not on lane %s" % [vid, lid])
+			for other in placed:
+				if tf.origin.distance_to(other) < 10.0:
+					failures.append("roster %s spawn clashes with another vehicle spawn" % vid)
+			placed.append(tf.origin)
 	# Old grid systems must be absent from the production scene.
 	var root := get_parent()
 	if root != null:

@@ -27,8 +27,11 @@ func _process(_delta: float) -> void:
 			_speed.modulate = Color(1.0, 0.72, 0.3)
 		else:
 			_speed.modulate = Color.WHITE
-		_prompt.text = "E   get out"
+		var name_out := _game.get_vehicle_display_name(_game.driving) if _game.driving != null else ""
+		_prompt.text = ("E   get out (%s)" % name_out) if name_out != "" else "E   get out"
 	else:
 		_speed.text = "on foot"
 		_speed.modulate = Color.WHITE
-		_prompt.text = "E   get in" if _game.nearest_vehicle() != null else ""
+		var near_name := _game.get_nearest_vehicle_name()
+		# Keyboard E and the touch ENTER button press the same interact action.
+		_prompt.text = ("E   get in (%s, driver side)" % near_name) if near_name != "" else ("E   get in" if _game.nearest_vehicle() != null else "")
