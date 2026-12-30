@@ -1,0 +1,5 @@
+# Pinned offline pipeline dependencies (Ticket 006). Build-time only --
+# never shipped with the game. See docs/world-data/PROVENANCE.md section 5.
+pyproj==3.8.0
+osmium==4.4.0
+shapely==2.2.0

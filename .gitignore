@@ -28,3 +28,6 @@ mono_crash.*.json
 .DS_Store
 .vscode/
 *.swp
+
+# World pipeline: pinned source artefacts downloaded locally (see PROVENANCE.md)
+tools/world_pipeline/snapshots/elevation/
