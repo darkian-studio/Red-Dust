@@ -243,14 +243,14 @@ func _physics_process(_delta: float) -> void:
 		_has_initial = true
 		_initial_pos = subject.global_position
 		if _test == "fly":
-			# The heli nose points back down the spawn road (+Z world here);
-			# expected travel is along its initial facing, whatever it is.
+			# Expected travel is along the helicopter's initial facing
+			# (the Harare runtime spawns it nose-north, -Z world).
 			var fwd := -subject.global_transform.basis.z
 			fwd.y = 0.0
 			_expected_dir = fwd.normalized() if fwd.length() > 0.01 else Vector3(0, 0, 1)
 		else:
-			# Camera yaw is 0 in all tests and the spawn road runs north,
-			# so expected travel is world -Z (the M0-measured direction).
+			# Camera yaw is 0 in all tests and the Harare spawn lane runs
+			# north, so expected travel is world -Z.
 			_expected_dir = Vector3(0, 0, -1)
 		if _invert_direction:
 			_expected_dir = -_expected_dir
@@ -530,31 +530,45 @@ func _take_world_shot() -> bool:
 	var look := Vector3.ZERO
 	match _world_shot_view:
 		"overview":
-			cam_pos = anchor + Vector3(-240, 200, 330)
-			look = anchor + Vector3(500, 0, -450)
+			# Closer than a full-slice vista so fog (0.0012) does not wash
+			# the evidence out on llvmpipe; still shows terrain/roads/buildings.
+			cam_pos = anchor + Vector3(-110, 95, 150)
+			look = anchor + Vector3(180, -10, -220)
 		"street":
-			cam_pos = anchor + Vector3(1.5, 1.7, 5.0)
-			look = anchor + Vector3(0, 1.2, -50)
+			# On the road itself at eye level, looking north along it.
+			# (Teleport anchor stays beside the car; the manual camera
+			# sits south of it at eye level.)
+			var street_car := harare.get_node_or_null("../Car") as Node3D
+			var scar_pos := street_car.global_position if street_car != null else anchor
+			anchor = scar_pos + Vector3(6.0, 0.0, 8.0)
+			cam_pos = scar_pos + Vector3(0, 1.7, 7.0)
+			look = scar_pos + Vector3(0, 1.2, -60.0)
 		"vehicle":
 			var car := harare.get_node_or_null("../Car") as Node3D
-			anchor = car.global_position if car != null else anchor
-			cam_pos = anchor + Vector3(4.0, 3.0, 9.0)
-			look = anchor + Vector3(0, 1.0, 0)
+			var car_pos := car.global_position if car != null else anchor
+			# Teleport anchor beside (not on) the car so the player does
+			# not end up standing on its roof in the shot.
+			anchor = car_pos + Vector3(6.0, 0.0, 8.0)
+			cam_pos = car_pos + Vector3(4.0, 3.0, 9.0)
+			look = car_pos + Vector3(0, 1.0, 0)
 		"boundary":
 			var cp := _lane_boundary_point(harare)
 			if cp.y < -1e17:
 				print("FAIL: --world-shot boundary point not found on spawn lane")
 				return false
 			anchor = cp
-			cam_pos = anchor + Vector3(-6, 4.0, 18.0)
-			look = anchor + Vector3(0, 1.0, -40.0)
+			# On the lane centreline south of the crossing, looking north
+			# along the road so the ribbon runs through frame centre and
+			# the tile boundary (y=1000 multiple) crosses mid-frame.
+			cam_pos = anchor + Vector3(0, 6.0, 22.0)
+			look = anchor + Vector3(0, 0.0, -30.0)
 		"junction":
 			var jp := _nearest_junction_point(harare, anchor)
 			if jp.y < -1e17:
 				print("FAIL: --world-shot junction not found near spawn")
 				return false
 			anchor = jp
-			cam_pos = anchor + Vector3(-60, 45, 60)
+			cam_pos = anchor + Vector3(-35, 28, 35)
 			look = anchor
 		"hole":
 			var hp := _nearest_hole_building_point(harare, anchor)
@@ -713,14 +727,13 @@ func _run_contract_check(game: GameState) -> void:
 	_finish_now()
 
 
-## Benchmark v1: fixed drive route = spawn car at (23, 1, 0) entered through
-## the normal path, held move_forward north up the spawn road (world -Z) for
-## TEST_FRAMES physics frames with the default follow camera. The first
+## Benchmark v1: fixed drive route = Harare spawn-lane car entered through
+## the normal path, held move_forward north (world -Z) for TEST_FRAMES
+## physics frames with the default follow camera. The first
 ## BENCH_WARMUP_FRAMES physics frames are warm-up (excluded); _process frame
 ## times, draw calls and memory are sampled over the remaining window.
-## Ambient traffic/pedestrians are unseeded in this build, so their placement
-## is a documented source of run-to-run variability; route, start, vehicle,
-## camera, duration and sampling window are fixed.
+## No ambient traffic/pedestrians run in the production Harare scene;
+## route, start, vehicle, camera, duration and sampling window are fixed.
 func _write_benchmark(game: GameState, subject: Node3D) -> void:
 	if _bench_frame_ms.size() < 10:
 		_failures.append("benchmark: only %d frame samples collected (< 10)" % _bench_frame_ms.size())

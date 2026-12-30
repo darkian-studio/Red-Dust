@@ -169,6 +169,25 @@ static func _height_or(reader: WorldPackageReader, x: float, y: float, fallback:
 	return h if not is_nan(h) else fallback
 
 
+static func _densify_polyline(raw_pts: Array, max_step: float) -> Array:
+	## Array[Vector2 EN] with every span subdivided to <= max_step metres.
+	## Endpoints/vetezes preserved; interior points are exact lerp along the
+	## source span (no lateral invention).
+	var out_pts: Array = []
+	for i in range(raw_pts.size() - 1):
+		var a_arr: Array = raw_pts[i]
+		var b_arr: Array = raw_pts[i + 1]
+		var a := Vector2(float(a_arr[0]), float(a_arr[1]))
+		var b := Vector2(float(b_arr[0]), float(b_arr[1]))
+		var span := a.distance_to(b)
+		var steps := maxi(1, int(ceil(span / max_step)))
+		for s in range(steps):
+			out_pts.append(a.lerp(b, float(s) / float(steps)))
+	var last_arr: Array = raw_pts[raw_pts.size() - 1]
+	out_pts.append(Vector2(float(last_arr[0]), float(last_arr[1])))
+	return out_pts
+
+
 static func _build_roads(reader: WorldPackageReader, tile: Dictionary, tx: int, ty: int, out: Dictionary) -> void:
 	var diag: Dictionary = out["diagnostics"]
 	var tris: PackedVector3Array = out["road_tris"]
@@ -187,20 +206,19 @@ static func _build_roads(reader: WorldPackageReader, tile: Dictionary, tx: int, 
 		var col := _road_color(str(sd.get("road_class", "")))
 		var prev_valid := NAN
 		var stations: Array = []  # each {l: Vector2 EN, r: Vector2, hl, hr}
-		for i in range(pts.size()):
-			var p: Array = pts[i]
-			var centre := Vector2(float(p[0]), float(p[1]))
+		# Densify long straight spans to ~10 m stations: source centrelines
+		# can run ~200 m between points, and a single ribbon quad between
+		# distant corners gets buried where terrain bulges between them.
+		var dpts := _densify_polyline(pts, 10.0)
+		for i in range(dpts.size()):
+			var centre: Vector2 = dpts[i]
 			var dir := Vector2.ZERO
 			if i == 0:
-				var q: Array = pts[1]
-				dir = Vector2(float(q[0]) - float(p[0]), float(q[1]) - float(p[1]))
-			elif i == pts.size() - 1:
-				var q: Array = pts[i - 1]
-				dir = Vector2(float(p[0]) - float(q[0]), float(p[1]) - float(q[1]))
+				dir = dpts[1] - centre
+			elif i == dpts.size() - 1:
+				dir = centre - dpts[i - 1]
 			else:
-				var qa: Array = pts[i - 1]
-				var qb: Array = pts[i + 1]
-				dir = Vector2(float(qb[0]) - float(qa[0]), float(qb[1]) - float(qa[1]))
+				dir = dpts[i + 1] - dpts[i - 1]
 			if dir.length() < 0.0001:
 				dir = Vector2.RIGHT
 			dir = dir.normalized()
@@ -208,10 +226,8 @@ static func _build_roads(reader: WorldPackageReader, tile: Dictionary, tx: int, 
 			# bound spikes at acute bends (max extension 2.2*hw).
 			var nrm := Vector2(-dir.y, dir.x)
 			var miter_len := hw
-			if i > 0 and i < pts.size() - 1:
-				var qa2: Array = pts[i - 1]
-				var qb2: Array = pts[i + 1]
-				var in_dir := Vector2(float(p[0]) - float(qa2[0]), float(p[1]) - float(qa2[1])).normalized()
+			if i > 0 and i < dpts.size() - 1:
+				var in_dir: Vector2 = (centre - (dpts[i - 1] as Vector2)).normalized()
 				var in_nrm := Vector2(-in_dir.y, in_dir.x)
 				var denom := maxf(absf(nrm.dot(in_nrm)), 0.45)
 				miter_len = minf(hw / denom, hw * 2.2)

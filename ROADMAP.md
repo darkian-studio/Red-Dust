@@ -242,27 +242,57 @@ mistaken for completed traffic/pedestrian simulation.
 
 **Execution ticket:** [Ticket 007 — Harare Runtime World Construction and Tile Streaming](tickets/007-harare-runtime-world-and-tile-streaming.md).
 
-- [ ] Package-wide index and lazy tile reader; global stable-ID resolution,
+**Status: COMPLETE (Ticket 007).** Evidence:
+[`docs/world-runtime/VALIDATION_REPORT.md`](docs/world-runtime/VALIDATION_REPORT.md)
+(architecture: [`docs/world-runtime/ARCHITECTURE.md`](docs/world-runtime/ARCHITECTURE.md);
+streaming policy: [`docs/world-runtime/STREAMING.md`](docs/world-runtime/STREAMING.md);
+screenshots: `screenshots/world_runtime/`). This closes M4a (reader/index +
+streamed lifecycle), M4b (terrain/road/junction/building geometry +
+collision) and M4c (production scene migration, spawn/traversal, regression
+validation). It does **not** close M4d, pedestrian simulation, or any M2
+renderer/device gate.
+
+- [x] Package-wide index and lazy tile reader; global stable-ID resolution,
   deterministic load/unload and validated terrain access.
-- [ ] Player-centred tile streaming with load radius, hysteresis, bounded
+  (`WorldPackageReader.load_index/load_tile/unload_tile`; cross-tile
+  resolution + corrupt/missing handling in `tests/test_world_reader_lazy.gd`.)
+- [x] Player-centred tile streaming with load radius, hysteresis, bounded
   work queues, safe asynchronous lifecycle and diagnostics.
-- [ ] Runtime terrain meshes/collision from raw heightfields; adjacent tile
+  (`WorldStreamer`: radius 1 + margin 1 hysteresis, 1 tile/tick budget,
+  generation-token stale guards, `get_diagnostics()`; stream check asserts
+  boundary loads, far-tile unload and no duplicate nodes.)
+- [x] Runtime terrain meshes/collision from raw heightfields; adjacent tile
   continuity; separate, documented road/building conformance without
   mutating source elevation.
-- [ ] Road and junction surfaces/collision generated from source geometry
+  (HeightMap collision with concave fallback on no-data; raw adjacent-edge
+  agreement asserted exactly; runtime conformance lifts documented in
+  ARCHITECTURE.md.)
+- [x] Road and junction surfaces/collision generated from source geometry
   and graph topology; preserve levels, left-hand lane geometry and legal
   movement graph independently from render meshes.
-- [ ] Extruded building geometry/collision with footprint holes preserved,
+  (Terrain-conformed ribbons + level-keyed junction fans; graph access via
+  `WorldNetworkAccess`; no connector crosses levels, asserted.)
+- [x] Extruded building geometry/collision with footprint holes preserved,
   correct roof triangulation, stable IDs and height provenance.
-- [ ] Production `world.tscn` migrated off `city.gd`; old grid traffic,
+  (Bridged-earcut roofs with Delaunay fallback — holes never filled;
+  synthetic area + real courtyard-building tests; provenance colours.)
+- [x] Production `world.tscn` migrated off `city.gd`; old grid traffic,
   pedestrians, parked cars and props disabled until they have geographic
   implementations.
-- [ ] Safe player/vehicle spawn, respawn, vehicle exit and camera behaviour
+  (Grid scripts retained only as labelled test fixtures; absence asserted
+  by `--world-runtime-check`.)
+- [x] Safe player/vehicle spawn, respawn, vehicle exit and camera behaviour
   in the real world; walk and drive across tile boundaries.
-- [ ] Automated runtime, streaming, geometry and gameplay assertions plus
+  (Deterministic lane-corridor spawn search; validated exit candidates;
+  Harare respawn; camera occlusion clamp; `--walk`/`--world-drive-check`
+  cross the t3_0→t3_1 boundary.)
+- [x] Automated runtime, streaming, geometry and gameplay assertions plus
   screenshots from the production scene.
+  (GUT 41/41; `--world-runtime-check`/`--world-stream-check`/
+  `--world-drive-check`/`--world-shot` headless modes; existing
+  walk/drive/boost/fly/quality/contract modes still pass.)
 
-**Acceptance:** the actual production game scene loads the Ticket 006
+**Acceptance (met):** the actual production game scene loads the Ticket 006
 Harare package; streamed terrain, roads, junctions and buildings have
 valid collision; player can walk and drive continuously across tile
 boundaries; the old grid is no longer active; cross-tile IDs resolve; and
