@@ -328,6 +328,8 @@ the Red Dust adapter. Ticket 007 must not wait for or duplicate that work.
 
 *Depends on M4; animation asset trim can start at M1 once M0 confirms names.*
 
+**Execution ticket:** [Ticket 008 — Harare Traversal, Vehicle Roster and Locomotion Completion](tickets/008-harare-traversal-and-vehicle-roster.md). Status: pending execution; no M5 completion is claimed.
+
 - [ ] Player locomotion set finished against verified clips (trim unused
   GLB animations/tracks for load/memory; keep CC0 credit).
 - [ ] Vehicle roster v1 as placeholder-category models (e.g. sedan,
