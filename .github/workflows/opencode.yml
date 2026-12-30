@@ -109,6 +109,8 @@ jobs:
           }
 
           commit_worktree() {
+            # This config is generated for the agent run and must never enter a checkpoint.
+            rm -f opencode.jsonc
             if [[ -n "$(git status --porcelain)" ]]; then
               git config user.name "github-actions[bot]"
               git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
