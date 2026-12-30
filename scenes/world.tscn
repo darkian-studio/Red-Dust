@@ -1,17 +1,14 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=13 format=3]
 
 [ext_resource type="Script" path="res://scripts/game.gd" id="1_game"]
-[ext_resource type="Script" path="res://scripts/city.gd" id="2_city"]
-[ext_resource type="Script" path="res://scripts/follow_camera.gd" id="3_cam"]
-[ext_resource type="PackedScene" path="res://scenes/car.tscn" id="4_car"]
-[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="5_player"]
-[ext_resource type="Script" path="res://scripts/hud.gd" id="6_hud"]
-[ext_resource type="Script" path="res://scripts/traffic.gd" id="7_traffic"]
-[ext_resource type="Script" path="res://scripts/peds.gd" id="8_peds"]
-[ext_resource type="Script" path="res://scripts/props.gd" id="9_props"]
-[ext_resource type="Script" path="res://scripts/parked_cars.gd" id="10_parked"]
-[ext_resource type="Script" path="res://scripts/quality_presets.gd" id="11_quality"]
-[ext_resource type="Script" path="res://scripts/touch_controls.gd" id="12_touch"]
+[ext_resource type="Script" path="res://scripts/world_runtime.gd" id="2_harare"]
+[ext_resource type="Script" path="res://scripts/world_streamer.gd" id="3_streamer"]
+[ext_resource type="Script" path="res://scripts/follow_camera.gd" id="4_cam"]
+[ext_resource type="PackedScene" path="res://scenes/car.tscn" id="5_car"]
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="6_player"]
+[ext_resource type="Script" path="res://scripts/hud.gd" id="7_hud"]
+[ext_resource type="Script" path="res://scripts/quality_presets.gd" id="8_quality"]
+[ext_resource type="Script" path="res://scripts/touch_controls.gd" id="9_touch"]
 
 [sub_resource type="ProceduralSkyMaterial" id="Sky_mat"]
 sky_top_color = Color(0.32, 0.48, 0.72, 1)
@@ -52,39 +49,30 @@ light_energy = 1.35
 shadow_enabled = true
 directional_shadow_max_distance = 260.0
 
-[node name="City" type="Node3D" parent="."]
-script = ExtResource("2_city")
+[node name="HarareWorld" type="Node3D" parent="."]
+script = ExtResource("2_harare")
 
-[node name="Traffic" type="Node3D" parent="."]
-script = ExtResource("7_traffic")
+[node name="WorldStreamer" type="Node3D" parent="HarareWorld"]
+script = ExtResource("3_streamer")
 
-[node name="Peds" type="Node3D" parent="."]
-script = ExtResource("8_peds")
-
-[node name="Props" type="Node3D" parent="."]
-script = ExtResource("9_props")
-
-[node name="ParkedCars" type="Node3D" parent="."]
-script = ExtResource("10_parked")
-
-[node name="Car" parent="." instance=ExtResource("4_car")]
+[node name="Car" parent="." instance=ExtResource("5_car")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 23, 1.0, 0)
 
-[node name="Player" parent="." instance=ExtResource("5_player")]
+[node name="Player" parent="." instance=ExtResource("6_player")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 0.2, 2)
 
 [node name="FollowCamera" type="Camera3D" parent="."]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 3, 8)
 current = true
 fov = 72.0
-far = 800.0
-script = ExtResource("3_cam")
+far = 1500.0
+script = ExtResource("4_cam")
 
 [node name="QualityPresets" type="Node" parent="."]
-script = ExtResource("11_quality")
+script = ExtResource("8_quality")
 
 [node name="HUD" type="CanvasLayer" parent="."]
-script = ExtResource("6_hud")
+script = ExtResource("7_hud")
 
 [node name="Speed" type="Label" parent="HUD"]
 offset_left = 28.0
@@ -123,4 +111,4 @@ text = "WASD  move / drive / fly      E  enter / exit      SHIFT  run / boost / 
 
 [node name="TouchControls" type="CanvasLayer" parent="HUD"]
 layer = 2
-script = ExtResource("12_touch")
+script = ExtResource("9_touch")

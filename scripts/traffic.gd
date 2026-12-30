@@ -1,4 +1,7 @@
 extends Node3D
+## TEST FIXTURE ONLY (Ticket 007): grid-bound ambient traffic. Not used by
+## the production Harare scene; no geographic traffic runs there yet
+## (future rd-traffic adapter, M4d). Do not spawn over the Harare map.
 ## Ambient traffic manager. Spawns cars that cruise the road grid, keep to the
 ## right-hand lane and pick a random turn at each intersection.
 ##

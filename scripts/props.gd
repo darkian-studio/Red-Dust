@@ -1,4 +1,6 @@
 extends Node3D
+## TEST FIXTURE ONLY (Ticket 007): grid-bound props/ramps. Not used by the
+## production Harare scene.
 ## Street furniture. Just lamp posts for now - one at each sidewalk corner,
 ## with an emissive head so they read at dusk once day/night exists.
 ##

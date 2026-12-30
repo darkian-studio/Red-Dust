@@ -42,6 +42,13 @@ var _test := ""
 var _frames_left := -1
 var _invert_direction := false
 var _benchmark_out := "user://benchmark_v1.json"
+var _world_shot_path := ""
+var _world_shot_view := "overview"
+var _world_shot_frames := -1
+var _stream_phase := 0
+var _stream_start_tile := ""
+var _crossed_tile := false
+var _drive_start_tile := ""
 
 var _failures: Array[String] = []
 var _finished := false
@@ -92,10 +99,26 @@ func _ready() -> void:
 		var a := String(arg)
 		if a.begins_with("--benchmark-out="):
 			_benchmark_out = a.trim_prefix("--benchmark-out=")
+		if a.begins_with("--world-shot="):
+			_world_shot_path = a.trim_prefix("--world-shot=")
+		if a.begins_with("--world-shot-view="):
+			_world_shot_view = a.trim_prefix("--world-shot-view=")
 	for mode in ["walk", "drive", "boost", "fly", "benchmark", "quality-check", "contract-check"]:
 		if "--" + mode in args:
 			_test = "quality" if mode == "quality-check" else ("contract" if mode == "contract-check" else mode)
 			_frames_left = TEST_FRAMES
+	# Ticket 007 Harare runtime checks (production world scene).
+	if "--world-runtime-check" in args:
+		_test = "world-runtime"
+		_frames_left = TEST_FRAMES
+	elif "--world-stream-check" in args:
+		_test = "world-stream"
+		_frames_left = TEST_FRAMES
+	elif "--world-drive-check" in args:
+		_test = "world-drive"
+		_frames_left = TEST_FRAMES
+	if _world_shot_path != "":
+		_world_shot_frames = 90
 
 
 func _process(delta: float) -> void:
@@ -104,6 +127,18 @@ func _process(delta: float) -> void:
 		_bench_draw_calls.append(int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)))
 		_bench_texture_mem.append(float(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED)))
 		_bench_static_mem.append(float(Performance.get_monitor(Performance.MEMORY_STATIC)))
+
+	if _world_shot_frames > 0:
+		_world_shot_frames -= 1
+		if _world_shot_frames == 0 and not _finished:
+			get_tree().create_timer(25.0).timeout.connect(_on_capture_watchdog)
+			var ok := await _take_world_shot()
+			if _finished:
+				return
+			_finished = true
+			print("%s: --world-shot view=%s path=%s" % ["PASS" if ok else "FAIL", _world_shot_view, _world_shot_path])
+			get_tree().quit(0 if ok else 1)
+		return
 
 	if _auto_frames > 0:
 		_auto_frames -= 1
@@ -156,6 +191,15 @@ func _physics_process(_delta: float) -> void:
 			_run_contract_check(game)
 		return
 
+	if _test == "world-runtime":
+		if _watchdog_frames == 60:
+			_run_world_runtime_check(game)
+		return
+
+	if _test == "world-stream":
+		_run_world_stream_check(game)
+		return
+
 	# The vehicle tests need to actually get in first, through the real code path.
 	if _test != "walk" and not game.is_driving():
 		_entry_frames += 1
@@ -163,18 +207,28 @@ func _physics_process(_delta: float) -> void:
 			_failures.append("%s test: failed to enter vehicle within %d frames" % [_test, ENTRY_TIMEOUT_FRAMES])
 			_finish_now(1)
 			return
+		if _entry_frames == 1 and _test in ["drive", "boost", "benchmark", "world-drive"]:
+			# Harare roadside spawn can be > enter_distance from the car;
+			# step beside it (still entering through the real interact path).
+			for v in get_tree().get_nodes_in_group("vehicle"):
+				if v is ControllableVehicleBody:
+					game.player.global_position = (v as Node3D).global_position + Vector3(2.5, 0.5, 0.0)
+					break
 		if _test == "fly" and not _teleported_to_heli:
-			_teleported_to_heli = true
-			# The heli sits on the north-edge pad; put the player next to it.
+			# The heli is spawned by the Harare runtime via a deferred add;
+			# retry the search for a while instead of failing on frame 1.
 			var heli: ControllableRigidVehicle = null
 			for v in get_tree().get_nodes_in_group("vehicle"):
 				heli = v as ControllableRigidVehicle
 				if heli != null:
 					break
 			if heli == null:
+				if _entry_frames < 120:
+					return
 				_failures.append("fly test: no helicopter (ControllableRigidVehicle) found")
 				_finish_now(1)
 				return
+			_teleported_to_heli = true
 			game.player.global_position = heli.global_position + Vector3(3.0, 0.5, 0.0)
 		game.enter_nearest_vehicle()
 		return
@@ -211,6 +265,16 @@ func _physics_process(_delta: float) -> void:
 
 	_frames_left -= 1
 	var elapsed := TEST_FRAMES - _frames_left
+
+	if _test == "world-drive":
+		var harare_wd := _harare()
+		if harare_wd != null and harare_wd.streamer != null:
+			harare_wd.streamer.update_streaming(subject.global_position)
+			var now_tile := harare_wd.streamer.current_tile()
+			if _drive_start_tile == "":
+				_drive_start_tile = now_tile
+			elif now_tile != _drive_start_tile and now_tile != "":
+				_crossed_tile = true
 
 	var speed := game.get_active_speed_kmh()
 	_final_speed = speed
@@ -249,6 +313,20 @@ func _evaluate(game: GameState, subject: Node3D) -> void:
 		% [_test, _initial_pos, subject.global_position, disp, forward_component, cross.length(), dy, _max_speed, _final_speed, _min_upright, _boost_frames])
 
 	match _test:
+		"world-drive":
+			if subject is not ControllableVehicleBody:
+				_failures.append("world-drive: active subject is not a ControllableVehicleBody car/truck")
+			if not _crossed_tile:
+				_failures.append("world-drive: vehicle never crossed a tile boundary (start tile %s)" % _drive_start_tile)
+			if forward_component < 40.0:
+				_failures.append("world-drive: forward displacement %.1f m < 40.0 m expected" % forward_component)
+			if cross.length() > 3.0:
+				_failures.append("world-drive: cross-axis drift %.2f m > 3.0 m" % cross.length())
+			if _max_speed < 40.0:
+				_failures.append("world-drive: max speed %.1f km/h < 40.0 km/h" % _max_speed)
+			if _min_upright < 0.85:
+				_failures.append("world-drive: min upright %.2f < 0.85 (vehicle flipped?)" % _min_upright)
+			print("world-drive tile crossing: start=%s crossed=%s" % [_drive_start_tile, str(_crossed_tile)])
 		"walk":
 			# M0: z 2.0 -> -38.78 (disp ~-41 m), X pinned 26.0, 30.6 km/h sustained
 			# (run_speed 8.5 m/s). Allow generous margins both ways.
@@ -268,8 +346,12 @@ func _evaluate(game: GameState, subject: Node3D) -> void:
 				_failures.append("%s: active subject is not a ControllableVehicleBody car/truck" % _test)
 			if forward_component < 40.0:
 				_failures.append("%s: forward displacement %.1f m < 40.0 m expected" % [_test, forward_component])
-			if cross.length() > 2.0:
-				_failures.append("%s: cross-axis drift %.2f m > 2.0 m" % [_test, cross.length()])
+			# Harare adaptation (Ticket 007): the spawn lane heads ~1.6 deg
+			# east of world north, so a lane-aligned launch drifts ~1.8 m
+			# cross-axis over ~64 m by design. 3.0 m still catches gross
+			# drift/spin (the grid-era 2.0 m assumed a perfectly axis-aligned road).
+			if cross.length() > 3.0:
+				_failures.append("%s: cross-axis drift %.2f m > 3.0 m" % [_test, cross.length()])
 			if _max_speed < 50.0:
 				_failures.append("%s: max speed %.1f km/h < 50.0 km/h" % [_test, _max_speed])
 			if _final_speed < 50.0 or _final_speed > 120.0:
@@ -286,8 +368,10 @@ func _evaluate(game: GameState, subject: Node3D) -> void:
 				_failures.append("boost: boost action engaged for only %d physics frames (< 60)" % _boost_frames)
 			if forward_component < 70.0:
 				_failures.append("boost: forward displacement %.1f m < 70.0 m expected" % forward_component)
-			if cross.length() > 3.0:
-				_failures.append("boost: cross-axis drift %.2f m > 3.0 m" % cross.length())
+			# 5.0 m: lane-heading drift alone is ~3.2 m over the ~117 m
+			# boost run (see drive note above); still catches spin/gross drift.
+			if cross.length() > 5.0:
+				_failures.append("boost: cross-axis drift %.2f m > 5.0 m" % cross.length())
 			# Non-boost drive tops out at 80.9 km/h in the same window, so a
 			# max speed >= 100 km/h is only reachable with boost engaged.
 			if _max_speed < 100.0:
@@ -312,6 +396,254 @@ func _evaluate(game: GameState, subject: Node3D) -> void:
 				_failures.append("fly: max speed %.1f km/h < 60.0 km/h (fly_speed=86.4 km/h)" % _max_speed)
 			if _min_upright < 0.75:
 				_failures.append("fly: min upright %.2f < 0.75" % _min_upright)
+
+
+func _harare() -> HarareWorldRuntime:
+	return get_tree().get_first_node_in_group("harare_world") as HarareWorldRuntime
+
+
+func _run_world_runtime_check(game: GameState) -> void:
+	var harare := _harare()
+	if harare == null:
+		_failures.append("world-runtime-check: HarareWorldRuntime not found")
+		_finish_now(1)
+		return
+	if not harare.ready_ok:
+		_failures.append("world-runtime-check: Harare runtime not ready: %s" % str(harare.boot_failures))
+		_finish_now(1)
+		return
+	var result: Dictionary = harare.validate_runtime()
+	print("world-runtime-check validate: ok=%s failures=%s" % [str(result.get("ok", false)), str(result.get("failures", []))])
+	for f in result.get("failures", []):
+		_failures.append("world-runtime-check: " + str(f))
+	harare.streamer.print_diagnostics()
+	# Player supported by a real downward ray onto streamed collision.
+	var space: PhysicsDirectSpaceState3D = game.get_world_3d().direct_space_state
+	var q := PhysicsRayQueryParameters3D.create(game.player.global_position + Vector3.UP * 2.0, game.player.global_position - Vector3.UP * 4.0)
+	if space.intersect_ray(q).is_empty():
+		_failures.append("world-runtime-check: no ground ray hit under player spawn")
+	# Vehicle exit candidate must land on finite terrain outside buildings.
+	var car := harare.get_node_or_null("../Car") as Node3D
+	if car != null:
+		var exit_pos := harare.find_safe_exit_position(car)
+		var een := Vector2(exit_pos.x, -exit_pos.z)
+		if is_nan(harare.reader.height_at_local(een.x, een.y)):
+			_failures.append("world-runtime-check: safe-exit candidate has no terrain height")
+		if harare.is_point_in_building_en(een.x, een.y):
+			_failures.append("world-runtime-check: safe-exit candidate inside a building")
+		print("world-runtime-check safe-exit candidate: %v" % exit_pos)
+	# Respawn returns the player to the documented Harare spawn.
+	game.player.global_position = harare.spawn_player_position + Vector3(30, 5, 30)
+	if not harare.respawn_player():
+		_failures.append("world-runtime-check: respawn_player() returned false")
+	elif game.player.global_position.distance_to(harare.spawn_player_position) > 0.01:
+		_failures.append("world-runtime-check: respawn did not return player to Harare spawn")
+	_finish_now()
+
+
+var _stream_target_tile := ""
+var _stream_deadline := 0
+
+
+func _teleport_player_to_en(game: GameState, harare: HarareWorldRuntime, en: Vector2) -> void:
+	var h := harare.reader.ensure_height_at_local(en.x, en.y)
+	game.player.global_position = Vector3(en.x, h + 0.4, -en.y)
+	game.player.velocity = Vector3.ZERO
+
+
+func _run_world_stream_check(game: GameState) -> void:
+	var harare := _harare()
+	if harare == null or not harare.ready_ok:
+		_failures.append("world-stream-check: Harare runtime missing/not ready")
+		_finish_now(1)
+		return
+	var streamer := harare.streamer
+	streamer.update_streaming(game.player.global_position)
+	if _stream_phase == 0:
+		if _watchdog_frames < 30:
+			return
+		_stream_start_tile = streamer.current_tile()
+		var coord := streamer.tile_coord_at_godot(game.player.global_position)
+		var desired := streamer.desired_tiles_for_tile(coord.x, coord.y)
+		if streamer.resident_tile_ids().size() != desired.size():
+			_failures.append("world-stream-check: initial resident %d != desired %d" % [streamer.resident_tile_ids().size(), desired.size()])
+		print("world-stream-check start tile=%s resident=%s" % [_stream_start_tile, str(streamer.resident_tile_ids())])
+		# Phase 1: step 120 m north across the spawn tile boundary.
+		var en := Vector2(game.player.global_position.x, -game.player.global_position.z)
+		_teleport_player_to_en(game, harare, en + Vector2(0, 120))
+		streamer.notify_teleport()
+		_stream_phase = 1
+		_stream_deadline = _watchdog_frames + 900
+		return
+	if _stream_phase == 1:
+		var now_tile := streamer.current_tile()
+		if now_tile != "" and now_tile != _stream_start_tile and streamer.has_resident(now_tile):
+			print("world-stream-check crossed to tile=%s resident=%s" % [now_tile, str(streamer.resident_tile_ids())])
+			# Phase 2: teleport 3 tiles away; spawn tile must unload.
+			var coord := streamer.tile_coord_of(_stream_start_tile)
+			var dir := 1 if coord.y <= 1 else -1
+			var target_ty := clampi(coord.y + 3 * dir, 0, 4)
+			_stream_target_tile = "t%d_%d" % [coord.x, target_ty]
+			var centre := Vector2(float(coord.x) * 1000.0 + 500.0, float(target_ty) * 1000.0 + 500.0)
+			_teleport_player_to_en(game, harare, centre)
+			streamer.notify_teleport()
+			_stream_phase = 2
+			_stream_deadline = _watchdog_frames + 1200
+			return
+		if _watchdog_frames > _stream_deadline:
+			_failures.append("world-stream-check: timed out waiting to stream across boundary from %s (current=%s resident=%s)" % [_stream_start_tile, now_tile, str(streamer.resident_tile_ids())])
+			_finish_now(1)
+		return
+	if _stream_phase == 2:
+		if streamer.has_resident(_stream_target_tile) and not streamer.has_resident(_stream_start_tile) and streamer.queued_tile_ids().is_empty():
+			# No duplicate runtime tile instances.
+			var root := streamer.get_node_or_null("StreamedTiles")
+			if root != null:
+				var names := {}
+				for child in root.get_children():
+					if names.has(child.name):
+						_failures.append("world-stream-check: duplicate tile node %s" % child.name)
+					names[child.name] = true
+				if names.size() != streamer.resident_tile_ids().size():
+					_failures.append("world-stream-check: tile node count %d != resident %d" % [names.size(), streamer.resident_tile_ids().size()])
+			print("world-stream-check far tile resident: target=%s unloaded_start=%s resident=%s" % [_stream_target_tile, _stream_start_tile, str(streamer.resident_tile_ids())])
+			streamer.print_diagnostics()
+			_finish_now()
+			return
+		if _watchdog_frames > _stream_deadline:
+			_failures.append("world-stream-check: timed out waiting for far-tile unload (target=%s resident=%s queued=%s)" % [_stream_target_tile, str(streamer.resident_tile_ids()), str(streamer.queued_tile_ids())])
+			_finish_now(1)
+
+
+func _take_world_shot() -> bool:
+	var harare := _harare()
+	if harare == null or not harare.ready_ok:
+		print("FAIL: --world-shot Harare runtime missing/not ready")
+		return false
+	var game := get_tree().get_first_node_in_group("game") as GameState
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or game == null:
+		print("FAIL: --world-shot camera/game missing")
+		return false
+	var anchor := harare.spawn_player_position
+	var cam_pos := Vector3.ZERO
+	var look := Vector3.ZERO
+	match _world_shot_view:
+		"overview":
+			cam_pos = anchor + Vector3(-240, 200, 330)
+			look = anchor + Vector3(500, 0, -450)
+		"street":
+			cam_pos = anchor + Vector3(1.5, 1.7, 5.0)
+			look = anchor + Vector3(0, 1.2, -50)
+		"vehicle":
+			var car := harare.get_node_or_null("../Car") as Node3D
+			anchor = car.global_position if car != null else anchor
+			cam_pos = anchor + Vector3(4.0, 3.0, 9.0)
+			look = anchor + Vector3(0, 1.0, 0)
+		"boundary":
+			var cp := _lane_boundary_point(harare)
+			if cp.y < -1e17:
+				print("FAIL: --world-shot boundary point not found on spawn lane")
+				return false
+			anchor = cp
+			cam_pos = anchor + Vector3(-6, 4.0, 18.0)
+			look = anchor + Vector3(0, 1.0, -40.0)
+		"junction":
+			var jp := _nearest_junction_point(harare, anchor)
+			if jp.y < -1e17:
+				print("FAIL: --world-shot junction not found near spawn")
+				return false
+			anchor = jp
+			cam_pos = anchor + Vector3(-60, 45, 60)
+			look = anchor
+		"hole":
+			var hp := _nearest_hole_building_point(harare, anchor)
+			if hp.y < -1e17:
+				print("FAIL: --world-shot no hole building found")
+				return false
+			anchor = hp
+			cam_pos = anchor + Vector3(-35, 38, 35)
+			look = anchor
+		_:
+			print("FAIL: --world-shot unknown view %s" % _world_shot_view)
+			return false
+	# Stream the anchor neighbourhood, then freeze the follow camera.
+	game.player.global_position = Vector3(anchor.x, harare.reader.ensure_height_at_local(anchor.x, -anchor.z) + 0.4, anchor.z)
+	game.player.velocity = Vector3.ZERO
+	harare.streamer.notify_teleport()
+	harare.streamer.load_tiles_around_now(game.player.global_position)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	cam.set_physics_process(false)
+	cam.global_position = cam_pos
+	if cam_pos.distance_to(look) > 0.1:
+		cam.look_at(look, Vector3.UP)
+	await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	return await capture_to(_world_shot_path)
+
+
+func _lane_boundary_point(harare: HarareWorldRuntime) -> Vector3:
+	var pts := harare.network.lane_geometry_travel_order(harare.spawn_lane_id)
+	for i in range(pts.size() - 1):
+		var a: Array = pts[i]
+		var b: Array = pts[i + 1]
+		for bound in [1000.0, 2000.0, 3000.0, 4000.0]:
+			if float(a[1]) < bound and float(b[1]) >= bound:
+				var f: float = (float(bound) - float(a[1])) / maxf(float(b[1]) - float(a[1]), 0.001)
+				var ex := lerpf(float(a[0]), float(b[0]), f)
+				var h := harare.reader.ensure_height_at_local(ex, bound)
+				return Vector3(ex, h, -bound)
+	return Vector3(0, -1e18, 0)
+
+
+func _nearest_junction_point(harare: HarareWorldRuntime, near: Vector3) -> Vector3:
+	var degree := {}
+	for seg in harare.reader.segments_by_id.values():
+		var sd: Dictionary = seg
+		for endpoint in [str(sd.get("start_node", "")), str(sd.get("end_node", ""))]:
+			degree[endpoint] = int(degree.get(endpoint, 0)) + 1
+	var near_en := Vector2(near.x, -near.z)
+	var best := INF
+	var best_pos := Vector3.ZERO
+	for nid in degree.keys():
+		if int(degree[nid]) < 3:
+			continue
+		var summary: Dictionary = harare.reader.node_summaries.get(str(nid), {})
+		var pp: Array = summary.get("position_local", [])
+		if pp.size() < 2:
+			continue
+		var en := Vector2(float(pp[0]), float(pp[1]))
+		var d := en.distance_to(near_en)
+		if d < best:
+			best = d
+			best_pos = Vector3(en.x, 0.0, -en.y)
+	if best == INF or best > 400.0:
+		return Vector3(0, -1e18, 0)
+	best_pos.y = harare.reader.ensure_height_at_local(best_pos.x, -best_pos.z) + 1.0
+	return best_pos
+
+
+func _nearest_hole_building_point(harare: HarareWorldRuntime, near: Vector3) -> Vector3:
+	var near_en := Vector2(near.x, -near.z)
+	var best := INF
+	var best_pos := Vector3.ZERO
+	for bid in harare.reader.building_summaries.keys():
+		var s: Dictionary = harare.reader.building_summaries[bid]
+		if int(s.get("hole_count", 0)) <= 0:
+			continue
+		var cent: Array = s.get("centroid_local", [])
+		if cent.size() < 2:
+			continue
+		var en := Vector2(float(cent[0]), float(cent[1]))
+		var d := en.distance_to(near_en)
+		if d < best:
+			best = d
+			best_pos = Vector3(en.x, 0.0, -en.y)
+	if best == INF:
+		return Vector3(0, -1e18, 0)
+	best_pos.y = harare.reader.ensure_height_at_local(best_pos.x, -best_pos.z) + 1.0
+	return best_pos
 
 
 func _run_quality_check() -> void:
@@ -438,7 +770,7 @@ func _write_benchmark(game: GameState, subject: Node3D) -> void:
 		"viewport_size": [get_viewport().get_visible_rect().size.x, get_viewport().get_visible_rect().size.y],
 		"quality_settings": quality_settings,
 		"route": {
-			"description": "Spawn car (23,1,0) entered via normal path, hold move_forward up the spawn road (world -Z), default follow camera. Warm-up excluded; ambient traffic/pedestrians unseeded (documented variability).",
+			"description": "Harare spawn-lane car entered via normal path, hold move_forward north (world -Z) on the real road, default follow camera. Warm-up excluded. No ambient traffic/pedestrians run in the production Harare scene (Ticket 007).",
 			"start_position": [_initial_pos.x, _initial_pos.y, _initial_pos.z],
 			"end_position": [subject.global_position.x, subject.global_position.y, subject.global_position.z],
 			"physics_frames_total": TEST_FRAMES,
@@ -575,7 +907,22 @@ func _input(event: InputEvent) -> void:
 
 func capture(tag: String) -> bool:
 	var dir := ProjectSettings.globalize_path("res://screenshots")
-	DirAccess.make_dir_recursive_absolute(dir)
+	return await capture_to_absolute("%s/%s.png" % [dir, tag])
+
+
+## Capture to an explicit path (res://, user:// or absolute). Used by the
+## Ticket 007 --world-shot production-world viewpoints.
+func capture_to(path: String) -> bool:
+	var full := path
+	if full.begins_with("res://") or full.begins_with("user://"):
+		full = ProjectSettings.globalize_path(full)
+	return await capture_to_absolute(full)
+
+
+func capture_to_absolute(path: String) -> bool:
+	var dir := path.get_base_dir()
+	if dir != "" and not DirAccess.dir_exists_absolute(dir):
+		DirAccess.make_dir_recursive_absolute(dir)
 
 	# Don't await frame_post_draw: when macOS occludes the window it stops the
 	# draw loop entirely and that signal never fires again. Force a frame instead.
@@ -590,7 +937,6 @@ func capture(tag: String) -> bool:
 	if image == null or image.is_empty():
 		push_warning("screenshot failed: viewport image is null/empty")
 		return false
-	var path := "%s/%s.png" % [dir, tag]
 	var err := image.save_png(path)
 	if err == OK:
 		print("screenshot saved: ", path)

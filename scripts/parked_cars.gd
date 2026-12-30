@@ -1,4 +1,7 @@
 extends Node3D
+## TEST FIXTURE ONLY (Ticket 007): grid-placed parked vehicles/heli pad.
+## Not used by the production Harare scene (runtime spawns car+heli on
+## the real slice). Do not wire back into scenes/world.tscn.
 ## Enterable vehicles placed around the map - cars and a truck at the kerb,
 ## and a helicopter on a pad at the north edge, straight up the spawn road.
 ##

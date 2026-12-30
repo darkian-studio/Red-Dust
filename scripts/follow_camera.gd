@@ -35,7 +35,7 @@ func _running_self_test() -> bool:
 	var args := OS.get_cmdline_user_args() + OS.get_cmdline_args()
 	for arg in args:
 		var a := String(arg)
-		if a in ["--shot", "--walk", "--drive", "--boost", "--fly", "--benchmark", "--quality-check", "--contract-check"] or a.begins_with("--benchmark-out="):
+		if a in ["--shot", "--walk", "--drive", "--boost", "--fly", "--benchmark", "--quality-check", "--contract-check", "--world-runtime-check", "--world-stream-check", "--world-drive-check"] or a.begins_with("--benchmark-out=") or a.begins_with("--world-shot"):
 			return true
 	return false
 
@@ -73,6 +73,7 @@ func _physics_process(delta: float) -> void:
 		cos(yaw) * cos(_pitch)) * distance
 
 	var desired := target.global_position + offset + Vector3.UP * height
+	desired = _avoid_clipping(target, desired)
 	var weight := clampf(follow_speed * delta, 0.0, 1.0)
 	global_position = global_position.lerp(desired, weight)
 
@@ -85,6 +86,33 @@ func _physics_process(delta: float) -> void:
 	if in_car:
 		target_fov += clampf((_game.get_active_speed_kmh() - 50.0) * 0.14, 0.0, 22.0)
 	fov = lerpf(fov, target_fov, clampf(3.0 * delta, 0.0, 1.0))
+
+
+## Pull the desired camera position in front of any building/terrain
+## between the focus and the orbit point, so the denser Harare geometry
+## does not swallow the camera whole. The followed body's own collision
+## is excluded; a miss (or unavailable space state) keeps `desired`.
+func _avoid_clipping(target: Node3D, desired: Vector3) -> Vector3:
+	if not is_inside_tree():
+		return desired
+	var origin := target.global_position + Vector3.UP * 0.6
+	var to_desired := desired - origin
+	var dist := to_desired.length()
+	if dist < 0.5:
+		return desired
+	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
+	if space == null:
+		return desired
+	var query := PhysicsRayQueryParameters3D.create(origin, desired)
+	if target is CollisionObject3D:
+		query.exclude = [(target as CollisionObject3D).get_rid()]
+	var hit := space.intersect_ray(query)
+	if hit.is_empty():
+		return desired
+	var hit_dist := origin.distance_to(hit["position"] as Vector3)
+	if hit_dist < dist - 0.4:
+		return origin + to_desired.normalized() * maxf(hit_dist * 0.9, 0.6)
+	return desired
 
 
 func _target() -> Node3D:

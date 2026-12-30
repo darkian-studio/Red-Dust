@@ -38,6 +38,11 @@ func _unhandled_input(event: InputEvent) -> void:
 			exit_vehicle()
 		else:
 			enter_nearest_vehicle()
+	elif event.is_action_pressed("respawn") and not (event is InputEventKey and event.echo) and driving == null:
+		# On foot: Harare spawn (vehicle respawn is car.gd's own R handling).
+		var harare := get_tree().get_first_node_in_group("harare_world") as HarareWorldRuntime
+		if harare != null:
+			harare.respawn_player()
 
 
 ## What the camera should follow and the HUD should report on.
@@ -118,9 +123,16 @@ func exit_vehicle() -> void:
 	if driving == null:
 		return
 
-	# Step out to the left of the car, and up a little so we don't spawn in the road.
+	# Step out beside the vehicle. In the dense Harare world a fixed offset
+	# can land inside a building footprint or off terrain, so prefer the
+	# runtime's validated candidates (terrain + footprint + ground ray);
+	# the legacy left-side offset is only the no-runtime fallback.
 	var side := driving.global_transform.basis.x.normalized()
-	player.global_position = driving.global_position - side * 2.2 + Vector3.UP * 0.4
+	var harare := get_tree().get_first_node_in_group("harare_world") as HarareWorldRuntime
+	if harare != null and harare.ready_ok:
+		player.global_position = harare.find_safe_exit_position(driving)
+	else:
+		player.global_position = driving.global_position - side * 2.2 + Vector3.UP * 0.4
 	player.velocity = Vector3.ZERO
 
 	set_vehicle_active(driving, false)

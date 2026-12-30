@@ -1,4 +1,6 @@
 extends Node3D
+## TEST FIXTURE ONLY (Ticket 007): grid-bound pedestrians. Not used by the
+## production Harare scene (mapped pedestrian data only ships in package).
 ## Spawns pedestrians walking loops around the sidewalk of a random block.
 ##
 ## Grid constants mirror city.gd - if the city layout changes, change these too.

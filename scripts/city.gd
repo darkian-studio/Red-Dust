@@ -1,4 +1,10 @@
 extends Node3D
+## TEST FIXTURE ONLY (Ticket 007): the pre-Harare procedural 7x7 grid city.
+## The production scene (scenes/world.tscn) no longer instantiates this
+## script; the real Harare package runtime (world_runtime.gd +
+## world_streamer.gd) replaced it. Kept in-repo as a labelled fixture for
+## reference/older experiments — do not wire it into the production scene.
+##
 ## Generates the city: road grid, sidewalk slabs and buildings.
 ##
 ## Facades and road markings are drawn by shaders rather than textures, so the
