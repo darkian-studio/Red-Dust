@@ -35,7 +35,7 @@ func _running_self_test() -> bool:
 	var args := OS.get_cmdline_user_args() + OS.get_cmdline_args()
 	for arg in args:
 		var a := String(arg)
-		if a in ["--shot", "--walk", "--drive", "--boost", "--fly", "--benchmark", "--quality-check", "--contract-check", "--world-runtime-check", "--world-stream-check", "--world-drive-check"] or a.begins_with("--benchmark-out=") or a.begins_with("--world-shot"):
+		if a in ["--shot", "--walk", "--drive", "--boost", "--fly", "--benchmark", "--quality-check", "--contract-check", "--world-runtime-check", "--world-stream-check", "--world-drive-check", "--roster-check"] or a.begins_with("--benchmark-out=") or a.begins_with("--world-shot"):
 			return true
 	return false
 

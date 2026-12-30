@@ -94,7 +94,8 @@ with the physical bindings above. Scripts poll actions, never raw keys.
 | File | What it does |
 |---|---|
 | `scenes/world.tscn` | Main (production) scene: sky, sun, streamed Harare world, player, car, helicopter, camera, HUD |
-| `scenes/car.tscn`, `scenes/truck.tscn` | `VehicleBody3D` vehicles with four wheels and greybox bodies |
+| `scenes/car.tscn`, `scenes/pickup.tscn`, `scenes/kombi.tscn`, `scenes/truck.tscn` | `VehicleBody3D` roster vehicles (sedan/pickup-bakkie/kombi-minibus/truck) with four wheels, greybox/placeholder bodies and per-category tuning in `scripts/vehicle_roster.gd` |
+| `docs/gameplay/TRAVERSAL_AND_VEHICLES.md` | M5 locomotion states, roster schema, LHT driver-anchor/entry-exit policy, cameras, limitations |
 | `scenes/player.tscn` | On-foot player using the Quaternius mannequin (see `CREDITS.md`) |
 | `scripts/game.gd` | Owns the on-foot / in-vehicle state, entering and leaving vehicles |
 | `scripts/player.gd` | Third-person on-foot controller: walk, run, jump, punch |
@@ -207,6 +208,7 @@ checks headlessly:
 godot --path . -- --world-runtime-check   # index counts, spawn validity, resident==desired
 godot --path . -- --world-stream-check    # scripted boundary crossings + unload
 godot --path . -- --world-drive-check     # drive across a real tile boundary
+godot --headless --path . -- --roster-check  # enter/drive/exit sedan, pickup, kombi, truck (M5)
 godot --path . -- --world-shot=res://screenshots/world_runtime/overview.png --world-shot-view=overview
 ```
 

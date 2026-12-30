@@ -49,6 +49,17 @@ var _stream_phase := 0
 var _stream_start_tile := ""
 var _crossed_tile := false
 var _drive_start_tile := ""
+## Roster-check (Ticket 008) per-vehicle state.
+var _roster_vehicles: Array = []
+var _roster_index := 0
+var _roster_entered := false
+var _roster_frames := 0
+var _roster_initial_pos := Vector3.ZERO
+var _roster_initial_fwd := Vector3(0, 0, -1)
+var _roster_min_upright := 1.0
+var _roster_max_speed := 0.0
+var _roster_start_tile := ""
+var _roster_any_crossed := false
 
 var _failures: Array[String] = []
 var _finished := false
@@ -116,6 +127,10 @@ func _ready() -> void:
 		_frames_left = TEST_FRAMES
 	elif "--world-drive-check" in args:
 		_test = "world-drive"
+		_frames_left = TEST_FRAMES
+	# Ticket 008 roster check (production Harare scene, all categories).
+	if "--roster-check" in args:
+		_test = "roster-check"
 		_frames_left = TEST_FRAMES
 	if _world_shot_path != "":
 		_world_shot_frames = 90
@@ -198,6 +213,10 @@ func _physics_process(_delta: float) -> void:
 
 	if _test == "world-stream":
 		_run_world_stream_check(game)
+		return
+
+	if _test == "roster-check":
+		_run_roster_check(game)
 		return
 
 	# The vehicle tests need to actually get in first, through the real code path.
@@ -515,6 +534,112 @@ func _run_world_stream_check(game: GameState) -> void:
 			_finish_now(1)
 
 
+## Ticket 008: enter/drive/exit EACH roster category in the production
+## Harare scene through the real interact path. Per vehicle: entry at the
+## driver-side entry point, anchor placement, no simultaneous control,
+## 150 physics frames of throttle along its spawn-lane heading, safe exit
+## outside the collision proxy with locomotion reset. Also asserts the
+## roster config/camera mounts and that at least one vehicle crosses a
+## streamed tile boundary during the run (sedan spawn lane).
+func _run_roster_check(game: GameState) -> void:
+	var harare := _harare()
+	if harare == null or not harare.ready_ok:
+		if _watchdog_frames > ENTRY_TIMEOUT_FRAMES:
+			_failures.append("roster-check: Harare runtime missing/not ready")
+			_finish_now(1)
+		return
+	if _watchdog_frames < 30:
+		return
+	if _roster_vehicles.is_empty() and _roster_index == 0 and not _roster_entered:
+		for failure in VehicleRoster.validate_all():
+			_failures.append("roster-check config: " + failure)
+		var by_id := {}
+		for node in get_tree().get_nodes_in_group("vehicle"):
+			if node is ControllableVehicleBody:
+				by_id[(node as ControllableVehicleBody).vehicle_type_id] = node
+		for vid in VehicleRoster.category_ids():
+			if not by_id.has(vid):
+				_failures.append("roster-check: category missing in production scene: %s" % vid)
+			else:
+				_roster_vehicles.append(by_id[vid])
+		var cam := get_viewport().get_camera_3d() as FollowCamera
+		if cam != null:
+			for v in _roster_vehicles:
+				var mount := cam.mount_for_subject(v)
+				print("roster-check camera %s distance=%.1f height=%.1f" % [(v as ControllableVehicleBody).vehicle_type_id, float(mount["distance"]), float(mount["height"])])
+		print("roster-check vehicles=%d" % _roster_vehicles.size())
+		if _roster_vehicles.is_empty():
+			_finish_now(1)
+			return
+	if _roster_index >= _roster_vehicles.size():
+		if not _roster_any_crossed:
+			_failures.append("roster-check: no vehicle crossed a streamed tile boundary")
+		_finish_now()
+		return
+	var vehicle := _roster_vehicles[_roster_index] as ControllableVehicleBody
+	var vid := vehicle.vehicle_type_id
+	if not _roster_entered:
+		game.player.global_position = vehicle.get_entry_point_global() + Vector3.UP * 0.3
+		game.player.velocity = Vector3.ZERO
+		game.enter_nearest_vehicle()
+		if game.driving != vehicle:
+			_failures.append("roster-check %s: entered %s instead" % [vid, str(game.driving)])
+			_finish_now(1)
+			return
+		if game.player.is_physics_processing():
+			_failures.append("roster-check %s: on-foot control not disabled while driving" % vid)
+		if game.player.global_position.distance_to(vehicle.get_driver_anchor_global()) > 1.0:
+			_failures.append("roster-check %s: player not at driver anchor" % vid)
+		_roster_entered = true
+		_roster_frames = 0
+		_roster_initial_pos = vehicle.global_position
+		var fwd := -vehicle.global_transform.basis.z
+		fwd.y = 0.0
+		_roster_initial_fwd = fwd.normalized() if fwd.length() > 0.01 else Vector3(0, 0, -1)
+		_roster_min_upright = 1.0
+		_roster_max_speed = 0.0
+		_roster_start_tile = harare.streamer.current_tile() if harare.streamer != null else ""
+		_send_action("move_forward", true)
+		return
+	_roster_frames += 1
+	var subject := game.get_active()
+	if subject != null:
+		_roster_min_upright = minf(_roster_min_upright, subject.global_transform.basis.y.y)
+		_roster_max_speed = maxf(_roster_max_speed, game.get_active_speed_kmh())
+		if harare.streamer != null:
+			harare.streamer.update_streaming(subject.global_position)
+			if harare.streamer.current_tile() != _roster_start_tile and harare.streamer.current_tile() != "":
+				_roster_any_crossed = true
+	if _roster_frames < 150:
+		return
+	_send_action("move_forward", false)
+	var disp: Vector3 = vehicle.global_position - _roster_initial_pos
+	var along := disp.dot(_roster_initial_fwd)
+	var cross_v := Vector3(disp.x, 0.0, disp.z) - _roster_initial_fwd * along
+	print("roster-check %s: along=%.1f cross=%.2f max_speed=%.1f min_upright=%.2f" % [vid, along, cross_v.length(), _roster_max_speed, _roster_min_upright])
+	if along < 8.0:
+		_failures.append("roster-check %s: drove only %.1f m along heading (< 8)" % [vid, along])
+	if cross_v.length() > 10.0:
+		_failures.append("roster-check %s: cross-axis drift %.1f m > 10 (lane curve tolerance)" % [vid, cross_v.length()])
+	if _roster_max_speed < 10.0:
+		_failures.append("roster-check %s: max speed %.1f km/h < 10" % [vid, _roster_max_speed])
+	if _roster_min_upright < 0.7:
+		_failures.append("roster-check %s: min upright %.2f < 0.7 (flipped?)" % [vid, _roster_min_upright])
+	game.exit_vehicle()
+	if game.driving != null or game.is_driving():
+		_failures.append("roster-check %s: still driving after exit" % vid)
+	if not game.player.is_physics_processing():
+		_failures.append("roster-check %s: on-foot control not restored after exit" % vid)
+	if game.player.locomotion_state != OnFootPlayer.LocState.IDLE:
+		_failures.append("roster-check %s: locomotion not reset after exit" % vid)
+	var cfg := vehicle.get_vehicle_config()
+	if VehicleRoster.is_point_inside_vehicle(game.player.global_position, vehicle.global_transform, cfg, 0.2):
+		_failures.append("roster-check %s: exit landed inside vehicle proxy" % vid)
+	print("roster-check %s: exited at %v" % [vid, game.player.global_position])
+	_roster_entered = false
+	_roster_index += 1
+
+
 func _take_world_shot() -> bool:
 	var harare := _harare()
 	if harare == null or not harare.ready_ok:
@@ -543,14 +668,38 @@ func _take_world_shot() -> bool:
 			anchor = scar_pos + Vector3(6.0, 0.0, 8.0)
 			cam_pos = scar_pos + Vector3(0, 1.7, 7.0)
 			look = scar_pos + Vector3(0, 1.2, -60.0)
-		"vehicle":
-			var car := harare.get_node_or_null("../Car") as Node3D
-			var car_pos := car.global_position if car != null else anchor
-			# Teleport anchor beside (not on) the car so the player does
-			# not end up standing on its roof in the shot.
-			anchor = car_pos + Vector3(6.0, 0.0, 8.0)
-			cam_pos = car_pos + Vector3(4.0, 3.0, 9.0)
-			look = car_pos + Vector3(0, 1.0, 0)
+		"vehicle", "pickup", "kombi", "truck", "driver":
+			# Ticket 008 roster views. "driver" additionally enters the
+			# sedan through the real interact path (player hidden at the
+			# RHD anchor inside the opaque placeholder cabin — see
+			# docs/gameplay/TRAVERSAL_AND_VEHICLES.md limitations).
+			var node_names := {"vehicle": "Car", "pickup": "Pickup", "kombi": "Kombi", "truck": "Truck", "driver": "Car"}
+			var vnode := harare.get_node_or_null("../" + str(node_names[_world_shot_view])) as Node3D
+			if vnode == null:
+				print("FAIL: --world-shot roster node missing: %s" % str(node_names[_world_shot_view]))
+				return false
+			var vtf := vnode.global_transform
+			if _world_shot_view == "driver" and game != null:
+				game.player.global_position = (vnode as ControllableVehicleBody).get_entry_point_global() + Vector3.UP * 0.3
+				game.player.velocity = Vector3.ZERO
+				game.enter_nearest_vehicle()
+				if game.driving != vnode:
+					print("FAIL: --world-shot driver view could not enter sedan (driving=%s)" % str(game.driving))
+					return false
+				print("world-shot driver: player at driver anchor %v" % game.player.global_position)
+			# Streamer anchor beside (not under) the vehicle so the player
+			# does not stand inside/under it in roster shots; driver view
+			# keeps the entered player at the anchor.
+			anchor = vtf.origin + Vector3(6.0, 0.0, 8.0) if _world_shot_view != "driver" else vtf.origin
+			var cam_local := Vector3(5.0, 2.4, -7.0)
+			if _world_shot_view in ["kombi", "truck"]:
+				cam_local = Vector3(6.5, 3.2, -8.5)
+			if _world_shot_view == "driver":
+				# Sedan spawn lane has buildings close on the east/driver
+				# side; shoot from the clear west (passenger) quarter.
+				cam_local = Vector3(-5.0, 2.6, -7.0)
+			cam_pos = vtf * cam_local
+			look = vtf * Vector3(0, 1.0, 0)
 		"boundary":
 			var cp := _lane_boundary_point(harare)
 			if cp.y < -1e17:
@@ -582,12 +731,18 @@ func _take_world_shot() -> bool:
 			print("FAIL: --world-shot unknown view %s" % _world_shot_view)
 			return false
 	# Stream the anchor neighbourhood, then freeze the follow camera.
-	game.player.global_position = Vector3(anchor.x, harare.reader.ensure_height_at_local(anchor.x, -anchor.z) + 0.4, anchor.z)
-	game.player.velocity = Vector3.ZERO
+	# (Driver view: the player stays entered at the anchor; only stream.)
+	if _world_shot_view != "driver":
+		game.player.global_position = Vector3(anchor.x, harare.reader.ensure_height_at_local(anchor.x, -anchor.z) + 0.4, anchor.z)
+		game.player.velocity = Vector3.ZERO
 	harare.streamer.notify_teleport()
-	harare.streamer.load_tiles_around_now(game.player.global_position)
+	harare.streamer.load_tiles_around_now(anchor)
 	await get_tree().process_frame
 	await get_tree().process_frame
+	if _world_shot_view in ["vehicle", "pickup", "kombi", "truck", "driver"]:
+		# Let the streamed vehicle settle on its suspension before capture.
+		for i in 60:
+			await get_tree().physics_frame
 	cam.set_physics_process(false)
 	cam.global_position = cam_pos
 	if cam_pos.distance_to(look) > 0.1:

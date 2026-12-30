@@ -112,6 +112,10 @@ jobs:
           timeout 300 xvfb-run -a -s "-screen 0 1280x720x24" godot --path . -- --world-drive-check 2>&1 | tee "$RUNNER_TEMP/logs/world-drive-check.log"
           grep -q "PASS: world-drive test" "$RUNNER_TEMP/logs/world-drive-check.log"
           grep -q "crossed=true" "$RUNNER_TEMP/logs/world-drive-check.log"
+          # Ticket 008 (M5): every roster category entered/driven/exited
+          # on its real Harare lane through the interact path.
+          timeout 300 godot --headless --path . -- --roster-check 2>&1 | tee "$RUNNER_TEMP/logs/roster-check.log"
+          grep -q "PASS: roster-check test" "$RUNNER_TEMP/logs/roster-check.log"
 
       - name: Assertion test --walk
         shell: bash
@@ -148,7 +152,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/world-runtime-shots"
-          for v in overview boundary; do
+          for v in overview boundary pickup; do
             timeout 300 xvfb-run -a -s "-screen 0 1280x720x24" godot --path . -- --world-shot="$RUNNER_TEMP/world-runtime-shots/$v.png" --world-shot-view="$v" 2>&1 | tee "$RUNNER_TEMP/logs/world-shot-$v.log"
             test -s "$RUNNER_TEMP/world-runtime-shots/$v.png"
             grep -q "PASS: --world-shot" "$RUNNER_TEMP/logs/world-shot-$v.log"

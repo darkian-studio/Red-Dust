@@ -328,21 +328,51 @@ the Red Dust adapter. Ticket 007 must not wait for or duplicate that work.
 
 *Depends on M4; animation asset trim can start at M1 once M0 confirms names.*
 
-**Execution ticket:** [Ticket 008 — Harare Traversal, Vehicle Roster and Locomotion Completion](tickets/008-harare-traversal-and-vehicle-roster.md). Status: pending execution; no M5 completion is claimed.
+**Execution ticket:** [Ticket 008 — Harare Traversal, Vehicle Roster and Locomotion Completion](tickets/008-harare-traversal-and-vehicle-roster.md).
 
-- [ ] Player locomotion set finished against verified clips (trim unused
+**Status: IMPLEMENTED (Ticket 008), with stated limits.** Evidence:
+[`docs/gameplay/TRAVERSAL_AND_VEHICLES.md`](docs/gameplay/TRAVERSAL_AND_VEHICLES.md)
+(screenshots: `screenshots/world_runtime/{pickup,kombi,truck,driver}.png`
+plus the Ticket 007 set; headless `--roster-check` drives every category
+on its real lane). M5 is **not** marked fully complete: junction/
+roundabout driving feel and on-device touch/manual checks remain open
+(see below), the GLB was intentionally left untrimmed (recorded reason
+in the traversal doc), and M2/M4d gates are untouched.
+
+- [x] Player locomotion set finished against verified clips (trim unused
   GLB animations/tracks for load/memory; keep CC0 credit).
-- [ ] Vehicle roster v1 as placeholder-category models (e.g. sedan,
+  *(State machine done and clip-verified against the imported
+  AnimationPlayer; GLB trimming deliberately not done — no verified
+  reproducible non-destructive strip in the committed import params;
+  7.3 MB / 43 clips recorded in the doc. CC0 credit unchanged.)*
+- [x] Vehicle roster v1 as placeholder-category models (sedan,
   pickup/bakkie, kombi-class minibus, truck) reusing the `car.gd` tuning
   pattern; collision proxies independent of visuals.
-- [ ] Enter/exit/seat anchors per vehicle type; driver-visible
+  *(Single `VehicleRoster` config applied by `car.gd`; sedan values are
+  the exact pre-roster baseline; pickup/kombi are new labelled
+  procedural placeholders.)*
+- [x] Enter/exit/seat anchors per vehicle type; driver-visible
   prompts via the new HUD (M6 UI work can consume early).
-- [ ] On-foot + driving feel pass *in Harare tiles* (speeds, camera
+  *(`DriverAnchor` markers matching roster data, RHD (+X) for Zimbabwe
+  LHT; exit candidates driver-side first, validated against terrain/
+  buildings/obstacle capsule; HUD prompts name the vehicle; touch ENTER
+  reuses the same `interact` action.)*
+- [x] On-foot + driving feel pass *in Harare tiles* (speeds, camera
   distances, FOV) using the benchmark/test harness, not eyeballs alone.
+  *(Per-category camera mounts in the roster; `--walk` 40.4 m cross
+  0.04 m, `--drive`/`--boost`/`--world-drive-check` reproduce Ticket
+  007 numbers exactly, `--roster-check` drives all four categories
+  17.7–21.7 m along-heading upright. Manual junction/roundabout feel
+  checks remain open — spawn lanes exercised are straight.)*
 
 **Acceptance:** scripted walk/drive tests pass on Harare tiles; entering/
 exiting each roster vehicle is safe (no embedded spawns in fuzzed spots);
 GLB trimmed size/load time recorded.
+*(Met except the GLB-trim clause above, explicitly recorded as not done
+with reason; fuzzed-spot exit safety is covered by candidate validation
+tests + per-category exit assertions rather than randomised fuzzing.
+M2 renderer/device qualification and M4d RDTE/pedestrian work remain
+open and unchanged.)*
 
 ## M6 — First playable loop **[Gameplay]**
 
