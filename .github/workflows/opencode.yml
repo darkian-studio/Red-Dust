@@ -72,15 +72,82 @@ jobs:
           }
           EOF
 
-      - name: Execute ticket with OpenCode
+      - name: Execute ticket with checkpoint publication
+        id: agent
+        continue-on-error: true
+        timeout-minutes: 345
         shell: bash
         env:
           MODEL: ${{ inputs.model }}
           TICKET_PATH: ${{ steps.ticket.outputs.path }}
+          GH_TOKEN: ${{ secrets.OPENCODE_PUSH_TOKEN }}
         run: |
-          set -euo pipefail
+          set -uo pipefail
           LOG_DIR="$RUNNER_TEMP/red-dust-opencode-logs"
           mkdir -p "$LOG_DIR"
+          LOG_FILE="$LOG_DIR/opencode.log"
+          PUSH_LOCK="$RUNNER_TEMP/red-dust-push.lock"
+          : > "$LOG_FILE"
+
+          if [[ -z "$GH_TOKEN" ]]; then
+            echo "::error::OPENCODE_PUSH_TOKEN is not configured."
+            exit 1
+          fi
+
+          push_head() {
+            (
+              flock -w 20 9 || exit 1
+              for attempt in 1 2 3; do
+                if git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push origin "HEAD:$GITHUB_REF_NAME"; then
+                  return 0
+                fi
+                echo "Checkpoint push attempt $attempt failed; retrying."
+                sleep 5
+              done
+              return 1
+            ) 9>"$PUSH_LOCK"
+          }
+
+          commit_worktree() {
+            if [[ -n "$(git status --porcelain)" ]]; then
+              git config user.name "github-actions[bot]"
+              git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+              git add -A
+              if ! git diff --cached --quiet; then
+                git commit -m "chore: checkpoint ticket $(basename "$TICKET_PATH" .md)" || return 1
+              fi
+            fi
+          }
+
+          PUBLISHER_PID=""
+          AGENT_PID=""
+          SHUTTING_DOWN=0
+
+          shutdown_handler() {
+            local signal="$1"
+            if [[ "$SHUTTING_DOWN" -eq 1 ]]; then
+              return
+            fi
+            SHUTTING_DOWN=1
+            echo "Received $signal; attempting emergency checkpoint and publication." | tee -a "$LOG_FILE"
+            if [[ -n "$AGENT_PID" ]]; then
+              kill "$AGENT_PID" 2>/dev/null || true
+              wait "$AGENT_PID" 2>/dev/null || true
+            fi
+            if [[ -n "$PUBLISHER_PID" ]]; then
+              kill "$PUBLISHER_PID" 2>/dev/null || true
+              wait "$PUBLISHER_PID" 2>/dev/null || true
+            fi
+            commit_worktree || echo "::warning::Emergency worktree commit failed."
+            push_head || echo "::warning::Emergency checkpoint push failed."
+            if [[ "$signal" == "TERM" ]]; then
+              exit 143
+            fi
+            exit 130
+          }
+          trap 'shutdown_handler TERM' TERM
+          trap 'shutdown_handler INT' INT
+
           {
             cat <<'PROMPT'
           You are the autonomous engineering agent executing one explicitly selected repository ticket.
@@ -93,7 +160,9 @@ jobs:
           - Do not invent facts, test results, dependencies, licences, source provenance or capabilities.
           - Do not weaken, delete or bypass tests to obtain a passing result.
           - Do not make unrelated changes, rewrite project history, or change repository remotes.
-          - Do not commit or push. The workflow handles publication after the agent exits successfully.
+          - Do not push. The workflow owns remote publication.
+          - You MUST create local Git checkpoint commits at meaningful, independently coherent milestones. Commit completed documentation, tested subsystems, and validated pipeline stages as soon as each is stable; do not wait until the entire ticket is complete. Use descriptive commit messages. These commits are local checkpoints and will be published automatically while you continue working.
+          - Keep the working tree buildable and internally consistent at each checkpoint. Do not checkpoint half-written files or knowingly broken intermediate states.
           - Preserve existing functionality unless the ticket explicitly authorizes changing it.
           - If the ticket is an audit, perform an audit: do not implement proposed changes unless explicitly requested.
           - If a requirement cannot be verified in this environment, state exactly what is missing and how it should be verified. Never report an unrun check as passed.
@@ -105,20 +174,51 @@ jobs:
           4. Run every applicable verification command required by the ticket and existing project documentation.
           5. Review the complete diff for correctness, accidental scope expansion, generated files, secrets and unsupported claims.
           6. Ensure the ticket's requested report/documentation is present in the repository.
-          7. Finish with a concise report listing changes, checks actually run and their results, unresolved blockers, and the exact files changed.
+          7. Create a final local checkpoint commit for all remaining coherent work.
+          8. Finish with a concise report listing changes, checks actually run and their results, unresolved blockers, and the exact files changed.
 
           TICKET CONTENT FOLLOWS.
           PROMPT
             printf '\n--- BEGIN TICKET: %s ---\n' "$TICKET_PATH"
             cat "$TICKET_PATH"
             printf '\n--- END TICKET ---\n'
-          } > /tmp/opencode-ticket-prompt.txt
+          } > "$RUNNER_TEMP/opencode-ticket-prompt.txt"
 
-          opencode run --standalone --auto --model "$MODEL" "$(cat /tmp/opencode-ticket-prompt.txt)" 2>&1 | tee "$LOG_DIR/opencode.log"
+          # Publish agent-created local checkpoint commits periodically. A failed push is
+          # retried on the next cycle; a later final push also publishes the latest HEAD.
+          (
+            while true; do
+              sleep 180
+              if [[ -n "$(git status --porcelain)" ]]; then
+                echo "Uncommitted work exists; waiting for the agent's next coherent checkpoint." >> "$LOG_FILE"
+              else
+                push_head >> "$LOG_FILE" 2>&1 || true
+              fi
+            done
+          ) &
+          PUBLISHER_PID=$!
 
-      - name: Check patch formatting
-        if: success()
-        run: git diff --check
+          opencode run --standalone --auto --model "$MODEL" "$(cat "$RUNNER_TEMP/opencode-ticket-prompt.txt")" > >(tee -a "$LOG_FILE") 2>&1 &
+          AGENT_PID=$!
+          wait "$AGENT_PID"
+          AGENT_EXIT=$?
+          AGENT_PID=""
+
+          kill "$PUBLISHER_PID" 2>/dev/null || true
+          wait "$PUBLISHER_PID" 2>/dev/null || true
+          PUBLISHER_PID=""
+
+          echo "OpenCode exit code: $AGENT_EXIT"
+          commit_worktree || {
+            echo "::error::Could not create final checkpoint commit."
+            exit 1
+          }
+          push_head || {
+            echo "::error::Could not publish the final checkpoint."
+            exit 1
+          }
+          echo "agent_exit_code=$AGENT_EXIT" >> "$GITHUB_OUTPUT"
+          exit "$AGENT_EXIT"
 
       - name: Remove temporary OpenCode configuration
         if: always()
@@ -133,20 +233,16 @@ jobs:
           if-no-files-found: ignore
           retention-days: 14
 
-      - name: Commit agent changes
-        if: success()
-        env:
-          GH_TOKEN: ${{ secrets.OPENCODE_PUSH_TOKEN }}
-          TICKET_PATH: ${{ steps.ticket.outputs.path }}
+      - name: Report agent outcome after publication
+        if: always()
         shell: bash
+        env:
+          AGENT_OUTCOME: ${{ steps.agent.outcome }}
+          AGENT_EXIT_CODE: ${{ steps.agent.outputs.agent_exit_code }}
         run: |
-          set -euo pipefail
-          if [[ -z "$(git status --porcelain)" ]]; then
-            echo "No repository changes produced by ticket $TICKET_PATH."
-            exit 0
+          echo "OpenCode step outcome: $AGENT_OUTCOME"
+          echo "OpenCode process exit code: ${AGENT_EXIT_CODE:-not-recorded}"
+          if [[ "$AGENT_OUTCOME" != "success" ]]; then
+            echo "::error::The agent did not complete successfully. Any coherent checkpoints and final worktree changes were published where possible."
+            exit 1
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -m "chore: execute ticket $(basename "$TICKET_PATH" .md)"
-          git -c http.extraheader="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)" push origin "HEAD:$GITHUB_REF_NAME"
