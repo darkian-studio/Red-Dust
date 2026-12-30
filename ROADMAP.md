@@ -229,30 +229,70 @@ route; an actual drive in the new world is M4); provenance file lists
 every source + licence before the data lands. M3 v1 slice delivered;
 M2 renderer/device gates remain open in parallel and were not pre-empted.
 
-## M4 — Runtime world: streaming tiles + graph agents **[World][Gameplay]**
+## M4 — Runtime Harare world **[World][Gameplay]**
 
-*Depends on M3 schema, M2 renderer. Why now:* traffic/peds/camera-enter-exit
-all consume the graph/tiles; building them on the old lattice would be
-throwaway work.
+*Depends on M3's versioned package and reader contract. M2 renderer/device
+qualification remains an independent platform gate: runtime world work
+must proceed without hard-coding a final renderer or minimum device.*
 
-- [ ] Tile streaming around the player (load radius/size per tier);
-  per-tile merged meshes + collision; MultiMesh scatter for furniture/
-  vegetation with per-tier density seeds.
-- [ ] Replace `city.gd` placement with runtime tile assembly;
-  `city.gd` grid scene remains only as a labelled fixture.
-- [ ] Traffic on the lane graph: route following, junction yield,
-  car-following perception, stun/recover kept; left-hand verified.
-- [ ] Pedestrians on graph/nav routes: sidewalks, crossings, destinations,
-  separation/avoidance, spawn/despawn around player.
-- [ ] Camera collision + safe vehicle exit placement (overlap/ground
-  checks) in the new world density; helicopter explicitly out of the way
-  (no bounds work unless scoped in).
+M4 is split into explicit gates so a completed static world does not get
+mistaken for completed traffic/pedestrian simulation.
 
-**Acceptance:** continuous drive/walk across tile boundaries without
-hitching beyond the budget set in M2 measurement; scripted traffic keeps
-left, yields/brakes plausibly at junctions, and recovers from rams;
-peds cross roads on crossings and avoid each other; benchmark route now
-runs on Harare tiles with a committed metrics row.
+### M4a–M4c — Runtime world construction and streaming
+
+**Execution ticket:** [Ticket 007 — Harare Runtime World Construction and Tile Streaming](tickets/007-harare-runtime-world-and-tile-streaming.md).
+
+- [ ] Package-wide index and lazy tile reader; global stable-ID resolution,
+  deterministic load/unload and validated terrain access.
+- [ ] Player-centred tile streaming with load radius, hysteresis, bounded
+  work queues, safe asynchronous lifecycle and diagnostics.
+- [ ] Runtime terrain meshes/collision from raw heightfields; adjacent tile
+  continuity; separate, documented road/building conformance without
+  mutating source elevation.
+- [ ] Road and junction surfaces/collision generated from source geometry
+  and graph topology; preserve levels, left-hand lane geometry and legal
+  movement graph independently from render meshes.
+- [ ] Extruded building geometry/collision with footprint holes preserved,
+  correct roof triangulation, stable IDs and height provenance.
+- [ ] Production `world.tscn` migrated off `city.gd`; old grid traffic,
+  pedestrians, parked cars and props disabled until they have geographic
+  implementations.
+- [ ] Safe player/vehicle spawn, respawn, vehicle exit and camera behaviour
+  in the real world; walk and drive across tile boundaries.
+- [ ] Automated runtime, streaming, geometry and gameplay assertions plus
+  screenshots from the production scene.
+
+**Acceptance:** the actual production game scene loads the Ticket 006
+Harare package; streamed terrain, roads, junctions and buildings have
+valid collision; player can walk and drive continuously across tile
+boundaries; the old grid is no longer active; cross-tile IDs resolve; and
+headless/GUT evidence plus production-world screenshots are committed.
+No renderer/minimum-device or final performance claim is implied.
+
+### M4d — Graph-agent integration (separate follow-up gate)
+
+- [ ] Integrate the independent C++ Red Dust Traffic Engine only after it
+  has an audited, stable public contract and a verified left-hand traffic
+  implementation.
+- [ ] Build a package-to-engine network adapter preserving stable node,
+  lane, segment and connector IDs, lane geometry, legal successors,
+  restrictions, levels and speed/access metadata.
+- [ ] Define simulation lifecycle, deterministic stepping, threading,
+  ownership and agent-state exchange with Godot.
+- [ ] Validate traffic routing and behaviour on the Harare graph, including
+  junctions, roundabouts, one-way roads and tile streaming boundaries.
+- [ ] Add pedestrian navigation/sidewalk/crossing work as source data or
+  explicitly provenance-tagged inferred data becomes available; M3's
+  mapped-only pedestrian layer is not a complete pedestrian network.
+
+**Acceptance:** the C++ engine consumes the Red Dust world network through
+a documented adapter, traffic runs on the real Harare graph with left-hand
+traffic and legal connector constraints, and deterministic integration
+tests demonstrate stable stepping and cross-tile behaviour.
+
+**Current dependency:** rd-traffic's OTS coverage audit, its resulting
+implementation roadmap, a stable public C/C++ integration contract, and
+the Red Dust adapter. Ticket 007 must not wait for or duplicate that work.
 
 ## M5 — Traversal polish on the new world **[Gameplay][Visual]**
 
