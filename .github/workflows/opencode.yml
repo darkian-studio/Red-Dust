@@ -6,7 +6,7 @@ on:
       ticket:
         description: Repository-relative Markdown ticket to execute
         required: true
-        default: tickets/001-baseline-audit.md
+        default: tickets/007-harare-runtime-world-and-tile-streaming.md
         type: string
       model:
         description: OpenCode model identifier (provider/model)
