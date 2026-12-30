@@ -4,7 +4,12 @@
   "package_id": "harare_slice_v1",
   "slice": {
     "name": "Harare CBD-to-southern-suburbs transition slice v1",
-    "bbox_wgs84": {"west": 31.01, "south": -17.848, "east": 31.049, "north": -17.812},
+    "bbox_wgs84": {
+      "west": 31.01,
+      "south": -17.848,
+      "east": 31.049,
+      "north": -17.812
+    },
     "clip_buffer_deg": 0.012,
     "selection_rationale": "Compact contiguous neighbourhood-scale slice centred on the Harare CBD (31.033,-17.825 approx): arterials Samora Machel Avenue / Julius Nyerere Way / Nelson Mandela Avenue / Robert Mugabe Road and Seke Road, local residential/service streets to the south and west, dense CBD commercial footprints transitioning to lower-rise residential fabric, ridge terrain variation between ~1400 m and ~1520 m. Extent ~4.1 km x 4.0 km keeps deterministic CI rebuild and Godot debug loading small. Exact bounds were chosen from OSM coverage inspected in the pinned snapshot (road-class mix, building density, junctions), not as an arbitrary square over empty land; see docs/world-data/PROVENANCE.md."
   },
@@ -28,16 +33,21 @@
       "bytes": 182808573,
       "sha256": "85f636ce9e6752fd693a087fcb1a1fafe9b7ffa9a66603e01a5eac31d2d35788",
       "licence": "Open Database License (ODbL) 1.0",
-      "attribution": "© OpenStreetMap contributors, available under the Open Database License."
+      "attribution": "\u00a9 OpenStreetMap contributors, available under the Open Database License."
     },
     "elevation": {
       "provider": "Mapzen Terrain Tiles (SRTM gldas/terrain tiles on AWS elevation-tiles-prod)",
       "tiles": [
         {
           "name": "S18E031",
-          "coverage_wgs84": {"west": 31, "south": -18, "east": 32, "north": -17},
+          "coverage_wgs84": {
+            "west": 31,
+            "south": -18,
+            "east": 32,
+            "north": -17
+          },
           "url": "https://s3.amazonaws.com/elevation-tiles-prod/skadi/S18/S18E031.hgt.gz",
-          "acquired_at_utc": "2026-12-30T06:38:00Z",
+          "acquired_at_utc": "2026-12-30T06:38:59Z",
           "bytes": 10358047,
           "sha256": "9ee939f56ae1e039e5bcc4e6806219a8ad8593471767c091420fd9323bc23d9d",
           "grid": "3601x3601 samples, 1 arc-second spacing, int16 big-endian metres in .hgt, -32768 = no-data"
@@ -48,26 +58,75 @@
     },
     "clipped_snapshot": {
       "path": "tools/world_pipeline/snapshots/clipped_harare.json.gz",
-      "sha256": "TO_BE_FILLED_BY_CLIP",
-      "description": "Deterministic clip of the pinned OSM snapshot to slice bbox expanded by clip_buffer_deg. Regenerate with clip_source.py from the pinned PBF; producer records its SHA-256 here and build_harare.sh verifies it."
+      "sha256": "77201d52a3f5d0984b959649f831d33dbeb1756e7683ff51c8cce506afad6fce",
+      "description": "Deterministic clip of the pinned OSM snapshot to slice bbox expanded by clip_buffer_deg (80039 nodes, 14580 ways, 255 relations; 1181428 bytes gzip). Regenerate with clip_source.py from the pinned PBF."
     }
   },
   "road_defaults": {
     "_comment": "width_m = carriageway width when no width/lanes tag; lanes = total lanes both directions. Provenance is recorded per segment in the package.",
-    "motorway": {"width_m": 14.6, "lanes": 4},
-    "trunk": {"width_m": 7.3, "lanes": 2},
-    "primary": {"width_m": 10.0, "lanes": 4},
-    "secondary": {"width_m": 7.4, "lanes": 2},
-    "tertiary": {"width_m": 6.6, "lanes": 2},
-    "unclassified": {"width_m": 5.5, "lanes": 2},
-    "residential": {"width_m": 6.0, "lanes": 2},
-    "living_street": {"width_m": 4.5, "lanes": 2},
-    "service": {"width_m": 3.5, "lanes": 2},
-    "pedestrian": {"width_m": 4.0, "lanes": 0}
+    "motorway": {
+      "width_m": 14.6,
+      "lanes": 4
+    },
+    "trunk": {
+      "width_m": 7.3,
+      "lanes": 2
+    },
+    "primary": {
+      "width_m": 10.0,
+      "lanes": 4
+    },
+    "secondary": {
+      "width_m": 7.4,
+      "lanes": 2
+    },
+    "tertiary": {
+      "width_m": 6.6,
+      "lanes": 2
+    },
+    "unclassified": {
+      "width_m": 5.5,
+      "lanes": 2
+    },
+    "residential": {
+      "width_m": 6.0,
+      "lanes": 2
+    },
+    "living_street": {
+      "width_m": 4.5,
+      "lanes": 2
+    },
+    "service": {
+      "width_m": 3.5,
+      "lanes": 2
+    },
+    "pedestrian": {
+      "width_m": 4.0,
+      "lanes": 0
+    }
   },
-  "drivable_highways": ["motorway", "trunk", "primary", "secondary", "tertiary", "unclassified", "residential", "living_street", "service"],
+  "drivable_highways": [
+    "motorway",
+    "trunk",
+    "primary",
+    "secondary",
+    "tertiary",
+    "unclassified",
+    "residential",
+    "living_street",
+    "service"
+  ],
   "building_height": {
     "metres_per_level": 3.0,
-    "typology_fallback_m": {"default": 4.0, "residential": 3.5, "commercial": 6.0, "industrial": 6.0, "retail": 5.0, "office": 8.0, "apartments": 9.0, "house": 3.5}
+    "typology_fallback_m": {
+      "default": 4.0,
+      "residential": 3.5,
+      "commercial": 6.0,
+      "industrial": 6.0,
+      "retail": 5.0,
+      "office": 8.0,
+      "apartments": 9.0,
+      "house": 3.5
+    }
   }
 }

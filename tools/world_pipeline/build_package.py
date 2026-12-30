@@ -444,7 +444,7 @@ def build_package(cfg, snapshot, sampler: TerrainSampler, outdir: Path):
         for fw in frm:
             for tw in to:
                 if restr.startswith("only_"):
-                    only_map.setdefault((via_n[0], fw), set()).add(tw)
+                    only_map.setdefault((via_n[0], fw), set()).add((tw, rel["id"]))
                 elif restr.startswith("no_"):
                     forbid[(via_n[0], fw, tw)] = (rel["id"], restr)
     only_by_from = only_map
@@ -456,9 +456,14 @@ def build_package(cfg, snapshot, sampler: TerrainSampler, outdir: Path):
         outgoing.setdefault(lane["start_node"], []).append(lane)
     node_by_id = {rec["id"]: rec for rec in graph_nodes.values()}
     connectors = []
+    def travel_geom(lane):
+        g = [(c[0], c[1]) for c in lane["geometry_local"]]
+        return g if lane["direction"] == "forward" else list(reversed(g))
+
+    seen_forbidden = set()
     def add_connector(node, li, lo, kind):
-        g_in = [(c[0], c[1]) for c in li["geometry_local"]]
-        g_out = [(c[0], c[1]) for c in lo["geometry_local"]]
+        g_in = travel_geom(li)
+        g_out = travel_geom(lo)
         d0 = unit(g_in[-2], g_in[-1]); d1 = unit(g_out[0], g_out[1])
         pts = bezier(g_in[-1], g_out[0], d0, d1, samples=9)
         cid = f"c{len(connectors):06d}"
@@ -482,18 +487,17 @@ def build_package(cfg, snapshot, sampler: TerrainSampler, outdir: Path):
                 if via_osm is not None and (via_osm, fw, tw) in forbid:
                     stats["restriction_forbidden_connectors"] += 1
                     rid, restr = forbid[(via_osm, fw, tw)]
-                    applied_restrictions.append({"relation_id": rid, "restriction": restr,
-                        "effect": "forbidden", "via_osm_node": via_osm, "from_way": fw, "to_way": tw})
+                    key = (rid, via_osm, fw, tw)
+                    if key not in seen_forbidden:
+                        seen_forbidden.add(key)
+                        applied_restrictions.append({"relation_id": rid, "restriction": restr,
+                            "effect": "forbidden", "via_osm_node": via_osm, "from_way": fw, "to_way": tw})
                     continue
-                if via_osm is not None and (via_osm, fw) in only_by_from and tw not in only_by_from[(via_osm, fw)]:
+                if via_osm is not None and (via_osm, fw) in only_by_from and tw not in {t for (t, _r) in only_by_from[(via_osm, fw)]}:
                     stats["restriction_forbidden_connectors"] += 1
                     continue
                 ring_in = seg_by_id[li["segment_id"]]["is_roundabout"]
                 ring_out = seg_by_id[lo["segment_id"]]["is_roundabout"]
-                if ring_in != ring_out and not ring_in and not ring_out:
-                    pass  # unreachable; kept explicit below
-                if not ring_in and not ring_out and (ring_in or ring_out):
-                    pass
                 # entry->exit at a ring node (both non-ring but node has ring segments) forbidden:
                 node_has_ring = any(seg_by_id[l["segment_id"]]["is_roundabout"]
                                       for l in incoming[node_id] + outgoing[node_id])
@@ -503,7 +507,7 @@ def build_package(cfg, snapshot, sampler: TerrainSampler, outdir: Path):
                 elif ring_out and not ring_in: kind = "roundabout_entry"
                 elif ring_in and not ring_out: kind = "roundabout_exit"
                 else:
-                    gi = li["geometry_local"]; go = lo["geometry_local"]
+                    gi = travel_geom(li); go = travel_geom(lo)
                     d0 = unit(gi[-2], gi[-1]); d1 = unit(go[0], go[1])
                     cross = d0[0]*d1[1] - d0[1]*d1[0]
                     dot = d0[0]*d1[0] + d0[1]*d1[1]
@@ -517,9 +521,9 @@ def build_package(cfg, snapshot, sampler: TerrainSampler, outdir: Path):
         key=lambda r: (r["relation_id"], r["from_way"], r["to_way"]))
     # only_* applied records (allowed pairs actually emitted)
     for (via, fw), tos in sorted(only_by_from.items()):
-        for tw in sorted(tos):
+        for (tw, rid) in sorted(tos):
             applied_restrictions.append({"effect": "only_allow", "via_osm_node": via,
-                                         "from_way": fw, "to_way": tw, "relation_id": None,
+                                         "from_way": fw, "to_way": tw, "relation_id": rid,
                                          "restriction": "only_*"})
 
     # ----- pedestrian (mapped only in v1)

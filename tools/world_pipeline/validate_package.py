@@ -185,8 +185,12 @@ def validate_package_dir(root: Path):
         g = [(p[0], p[1]) for p in c["geometry_local"]]
         if g:
             checks += 1
-            if math.hypot(g[0][0]-li["geometry_local"][-1][0], g[0][1]-li["geometry_local"][-1][1]) > 0.01 or \
-               math.hypot(g[-1][0]-lo["geometry_local"][0][0], g[-1][1]-lo["geometry_local"][0][1]) > 0.01:
+            def travel_ends(lane):
+                gg = lane["geometry_local"]
+                return (gg[-1], gg[0]) if lane["direction"] == "forward" else (gg[0], gg[-1])
+            in_end, _ = travel_ends(li); _, out_start = travel_ends(lo)
+            if math.hypot(g[0][0]-in_end[0], g[0][1]-in_end[1]) > 0.01 or \
+               math.hypot(g[-1][0]-out_start[0], g[-1][1]-out_start[1]) > 0.01:
                 err(f"connector {c['id']} endpoints do not match lane endpoints")
         succ[c["from_lane"]].add(c["to_lane"]); pred[c["to_lane"]].add(c["from_lane"])
     recip = 0
@@ -198,8 +202,8 @@ def validate_package_dir(root: Path):
     # turn restrictions: forbidden pairs must have no connector
     for tr in manifest.get("turn_restrictions", []):
         if tr.get("effect") != "forbidden": continue
+        checks += 1
         for c in conns.values():
-            checks += 1
             li, lo = lanes.get(c["from_lane"]), lanes.get(c["to_lane"])
             if li and lo and li["source_way_id"] == tr["from_way"] and lo["source_way_id"] == tr["to_way"] \
                and nodes.get(c["node_id"], {}).get("osm_node_id") == tr["via_osm_node"]:
@@ -207,10 +211,13 @@ def validate_package_dir(root: Path):
     # connectors through buildings
     conn_building_hits = 0
     if building_polys:
+        from shapely.strtree import STRtree
+        tree = STRtree(building_polys)
         for c in conns.values():
+            checks += 1
             line = LineString([(p[0], p[1]) for p in c["geometry_local"]])
-            for poly in building_polys:
-                checks += 1
+            for idx in tree.query(line):
+                poly = building_polys[int(idx)]
                 if line.crosses(poly) or line.within(poly):
                     conn_building_hits += 1
                     break

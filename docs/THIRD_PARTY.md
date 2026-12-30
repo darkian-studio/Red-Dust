@@ -59,11 +59,21 @@ assumption since M0. Third-party obligations below are additional.
 | Verdict | **DEFER** (permission genuinely pending; REJECT only if permission is denied or unavailable after a defined enquiry — none has been sent/run in this ticket). Fallback: Red Dust-owned simulation core behind the same adapter contract (`docs/OSS_ADOPTION_ARCHITECTURE.md` §4.3). |
 | In this repo | Nothing copied or derived. Spike clone lived outside the repository (`/tmp/opencode/oss/traffic-sim`); only licence presence and public-API-level handedness facts are recorded here/in the audit. |
 
+## Offline world-pipeline tools (Ticket 006 / M3 — build-time only, NOT shipped)
+
+| Component | Pinned version | Licence (inspected) | Verdict / use |
+|---|---|---|---|
+| PROJ via `pyproj` | 3.8.0 (bundled PROJ 9.8.1) | MIT | **ADOPT (offline)** — EPSG:4326 → EPSG:32736 for the Harare package. Pinned in `tools/world_pipeline/requirements.txt`; installed by CI's `world-pipeline` job. |
+| python-osmium (`osmium`) | 4.4.0 | BSD-2-Clause | **ADOPT (offline)** — PBF extraction preserving shared-node topology, tags and relations (GDAL OSM driver evaluation: `docs/world-data/PROVENANCE.md` §6). |
+| Shapely (GEOS) | 2.2.0 | BSD-3-Clause | **ADOPT (offline)** — geometry validity/clipping in builder + validator. |
+| GDAL | — | LGPL/MIT family (Ticket 004) | **DEFER** — not installed in the pipeline environment; no current need survives the osmium+PROJ evaluation (PROVENANCE §6). Revisit only on a concrete exchange-format need. |
+| Geographic data (OSM ODbL, SRTM) | snapshot hashes in `tools/world_pipeline/config.json` | ODbL 1.0 / USGS public domain | **Data, not code** — provenance/attribution in `docs/world-data/PROVENANCE.md` + `CREDITS.md`; v1 package is excluded from release exports (debug viewer only) until an M4 shipping decision carries the notices into builds. |
+
 ## Previously evaluated (Ticket 004; unchanged by M2)
 
 | Component | Verdict (Ticket 004) | Ship? |
 |---|---|---|
-| GDAL / PROJ | ADOPT (offline/build-time only, pin a stable release at M3) | No — not yet integrated; M3 scope |
+| GDAL / PROJ | ADOPT (offline/build-time only, pin a stable release at M3) — **refined in Ticket 006: PROJ adopted via pyproj, GDAL deferred (above)** | No |
 | Godot Road Generator | DEFER (geometry-stage spike S4 behind M3 graph) | No |
 | Godotiles | REJECT (runtime; reference only) | No |
 | Godot Heightmap Plugin (HTerrain) | REJECT (runtime terrain) | No |
