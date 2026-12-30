@@ -6,7 +6,7 @@ on:
       ticket:
         description: Repository-relative Markdown ticket to execute
         required: true
-        default: tickets/007-harare-runtime-world-and-tile-streaming.md
+        default: tickets/008-harare-traversal-and-vehicle-roster.md
         type: string
       model:
         description: OpenCode model identifier (provider/model)
