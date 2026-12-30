@@ -232,6 +232,8 @@ jobs:
           chmod +x Godot_v4.7-stable_linux.x86_64
           ln -sf "$RUNNER_TEMP/godot/Godot_v4.7-stable_linux.x86_64" "$RUNNER_TEMP/godot/bin/godot"
           echo "$RUNNER_TEMP/godot/bin" >> "$GITHUB_PATH"
+          # GITHUB_PATH affects subsequent steps, not this shell process.
+          export PATH="$RUNNER_TEMP/godot/bin:$PATH"
           test "$(godot --version)" = "$GODOT_VERSION"
 
       - name: Pipeline unit tests (synthetic fixtures; CRS/graph/terrain/package)
