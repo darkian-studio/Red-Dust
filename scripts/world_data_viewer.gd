@@ -223,12 +223,33 @@ func _build_scene(mode: String) -> void:
 	_ribbon(st_t, [[0.0, 0.0], [300.0, 0.0]], 2.5, Color(1.0, 0.1, 0.1), 2.0)
 	_ribbon(st_t, [[0.0, 0.0], [0.0, 300.0]], 2.5, Color(0.1, 1.0, 0.1), 2.0)
 	_mesh_node("TileGridOrigin", st_t)
-	# --- source overlay mode: segment centrelines in magenta on top
+	# --- source overlay mode: segment centrelines in magenta on top,
+	# with source-ID labels at the busiest junction nodes (debug evidence).
 	if mode == "overlay":
 		var st_o := SurfaceTool.new(); st_o.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for seg in reader.segments_by_id.values():
 			_ribbon(st_o, seg.get("geometry_local", []), 1.2, Color(1.0, 0.0, 1.0), 1.3)
 		_mesh_node("SourceOverlay", st_o)
+		var degree := {}
+		for seg in reader.segments_by_id.values():
+			for endpoint in [str(seg.get("start_node", "")), str(seg.get("end_node", ""))]:
+				degree[endpoint] = int(degree.get(endpoint, 0)) + 1
+		var node_ids: Array = degree.keys()
+		node_ids.sort_custom(func(a, b): return degree[a] > degree[b])
+		for nid in node_ids.slice(0, 6):
+			var node: Dictionary = reader.graph_nodes_by_id.get(str(nid), {})
+			var pos_arr: Array = node.get("position_local", [])
+			if pos_arr.size() < 2:
+				continue
+			var label := Label3D.new()
+			label.text = "%s\nosm:%s" % [str(nid), str(node.get("osm_node_id", "?"))]
+			label.font_size = 64
+			label.pixel_size = 0.5
+			label.modulate = Color(1.0, 0.0, 1.0)
+			label.outline_size = 8
+			label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+			label.position = reader.godot_pos(float(pos_arr[0]), float(pos_arr[1]), 60.0)
+			add_child(label)
 
 
 func _place_camera(mode: String) -> void:

@@ -70,7 +70,10 @@ WGS84 bbox west 31.010, south −17.848, east 31.049, north −17.812
 clipped snapshot into a temp dir and compares per-file SHA-256 with the
 committed package: **byte-identical** (verified locally 2026-12-30).
 `--full-source` re-downloads the pinned PBF + elevation and re-clips;
-clipped-snapshot hash must match the pin or the build fails.
+clipped-snapshot hash must match the pin or the build fails. The
+re-clip path was exercised locally in this ticket: re-clipping the
+pinned PBF reproduced the committed snapshot SHA-256
+`77201d52a3f5d0984b959649f831d33dbeb1756e7683ff51c8cce506afad6fce` exactly.
 
 ## Tests run locally (this ticket)
 
@@ -84,6 +87,11 @@ clipped-snapshot hash must match the pin or the build fails.
   the actual outputs; do not read this file as claiming unrun checks).
 
 ## Known limitations / next integration dependency (M4)
+
+- The 10 MB SRTM `.hgt.gz` snapshot itself is **not committed** (unlike the
+  1.2 MB clipped OSM snapshot); `build_harare.sh` fetches it from the pinned
+  URL and verifies its SHA-256 before every build/CI run. Reproducibility
+  trade-off: a future offline mirror would remove that one download.
 
 - Heights are mostly typology estimates (4,508/4,548) — OSM Harare mapping
   rarely carries `height`/`levels`; flagged per building, never silent.

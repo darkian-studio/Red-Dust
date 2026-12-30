@@ -197,25 +197,37 @@ being replaced, not extended (audit §5.2); the pipeline's output schema
 is the contract M4 builds runtime against. M3 must preserve the custom
 streamed-heightfield fallback and avoid renderer/minimum-device assumptions.
 
-- [ ] Per-source licence verification + provenance/attribution file for
+- [x] Per-source licence verification + provenance/attribution file for
   the chosen geographic snapshot and elevation source (audit §5.5) —
-  **before** any data is committed. Implementation ticket:
-  [`tickets/006-harare-geographic-world-pipeline.md`](tickets/006-harare-geographic-world-pipeline.md).
-- [ ] Pipeline: snapshot → projected metre CRS (pinned, e.g. UTM 36S-class)
+  **before** any data is committed. Done in Ticket 006:
+  [`docs/world-data/PROVENANCE.md`](docs/world-data/PROVENANCE.md)
+  (OSM ODbL 1.0 snapshot `zimbabwe-261229` + SRTM tile `S18E031`, both
+  hash-pinned in `tools/world_pipeline/config.json`).
+- [x] Pipeline: snapshot → projected metre CRS (UTM 36S / EPSG:32736)
   → tile-local outputs; road centreline → lane graph with **left-hand**
-  traffic, junctions, sidewalks/crossings by rule where absent.
-- [ ] Buildings: footprints + heights (source values or flagged typology
-  estimates); terrain heightfield tiles with road/building pad flattening.
-- [ ] Deterministic build: same snapshot + same pipeline version → byte-
-  stable tile outputs (or documented diff); one neighbourhood-scale slice
-  with a compact extent suitable for deterministic CI and later M4 streaming as the v1 target; runtime load radius and performance budgets remain M2/M4 decisions.
-- [ ] Validator tool (headless): graph connectivity, lane handedness,
-  footprint/elevation conformance checks.
+  traffic, junctions, mapped sidewalks/crossings (inferred pedestrian
+  infrastructure deferred to junction geometry, documented in SCHEMA §4).
+  (`tools/world_pipeline/`, schema [`docs/world-data/SCHEMA.md`](docs/world-data/SCHEMA.md).)
+- [x] Buildings: footprints + heights (4 source / 36 levels-estimate /
+  4,508 typology-estimate, all flagged); terrain heightfield tiles from
+  SRTM. **No pad flattening in v1** — raw surface only; conformance is a
+  separate derived layer deferred to M4 (SCHEMA §6).
+- [x] Deterministic build: same snapshot + same pipeline version →
+  byte-identical tile outputs (verified `--check`); one neighbourhood-scale
+  slice (31.010…31.049E, −17.848…−17.812) suitable for deterministic CI
+  and later M4 streaming; runtime load radius/performance budgets remain
+  M2/M4 decisions. Terrain3D remains DEFER (not used).
+- [x] Validator tool (headless): graph connectivity, lane handedness,
+  footprint/elevation/package checks (`validate_package.py`; 0 errors on
+  the real slice — see [`docs/world-data/VALIDATION_REPORT.md`](docs/world-data/VALIDATION_REPORT.md)).
 
-**Acceptance:** slice builds reproducibly from the committed snapshot;
-visual footprint/graph overlay against source data spot-checked and
-recorded; a test drive on the graph keeps left; provenance file lists
-every source + licence before the data lands.
+**Acceptance (Ticket 006):** slice builds reproducibly from the committed
+snapshot; visual footprint/graph overlay spot-checked via Godot viewer
+screenshots (`screenshots/world_data/`) and debug GeoJSON; directed graph
+traversal keeps left (validator: 0 left-hand violations, 60-hop directed
+route; an actual drive in the new world is M4); provenance file lists
+every source + licence before the data lands. M3 v1 slice delivered;
+M2 renderer/device gates remain open in parallel and were not pre-empted.
 
 ## M4 — Runtime world: streaming tiles + graph agents **[World][Gameplay]**
 

@@ -31,3 +31,4 @@ mono_crash.*.json
 
 # World pipeline: pinned source artefacts downloaded locally (see PROVENANCE.md)
 tools/world_pipeline/snapshots/elevation/
+__pycache__/
